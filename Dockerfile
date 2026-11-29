@@ -1,10 +1,12 @@
-FROM docker.io/astral/uv:alpine
+FROM python:alpine
 
-ENV UV_PROJECT_ENVIRONMENT=/opt/entorno UV_PYTHON_INSTALL_DIR=/opt/python
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+ENV UV_PROJECT_ENVIRONMENT=/opt/entorno
 
 RUN adduser -D pruebas \
-    && mkdir /opt/entorno /opt/python \
-    && chown pruebas /opt/entorno /opt/python
+    && mkdir /opt/entorno \
+    && chown pruebas /opt/entorno
 
 COPY pyproject.toml uv.lock /opt/proyecto/
 
