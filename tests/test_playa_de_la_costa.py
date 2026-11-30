@@ -16,8 +16,6 @@ CONDICIONES = CondicionesMar(
     altura_olas_metros=0.4,
 )
 NUEVE = datetime(2026, 7, 15, 9)
-def publicada_el_dia_de_llegada(bandera):
-    return BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())
 CALBLANQUE = ("Calblanque", "Cartagena")
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
@@ -65,7 +63,7 @@ class TestBanderaImpideSalir(unittest.TestCase):
         }
         for bandera, impide in casos.items():
             with self.subTest(bandera=bandera):
-                playas = PlayasDeLaCosta(banderas={BOLNUEVO: publicada_el_dia_de_llegada(bandera)})
+                playas = PlayasDeLaCosta(banderas={BOLNUEVO: BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())})
                 self.assertEqual(playas.bandera_impide_salir(BOLNUEVO, NUEVE), impide)
 
     def test_playa_sin_bandera_publicada_da_error(self):
@@ -140,7 +138,7 @@ class TestMotivosNoApta(unittest.TestCase):
                 playas = PlayasDeLaCosta(
                     orientaciones_grados={BOLNUEVO: 165},
                     condiciones={BOLNUEVO: {NUEVE: condiciones}},
-                    banderas={BOLNUEVO: publicada_el_dia_de_llegada(bandera)},
+                    banderas={BOLNUEVO: BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())},
                 )
                 self.assertEqual(playas.motivos_no_apta(BOLNUEVO, NUEVE), motivos)
 
