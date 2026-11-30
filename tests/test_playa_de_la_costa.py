@@ -19,8 +19,6 @@ NUEVE = datetime(2026, 7, 15, 9)
 def publicada_el_dia_de_llegada(bandera):
     return BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())
 CALBLANQUE = ("Calblanque", "Cartagena")
-def con_viento_desde(direccion_grados):
-    return replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion_grados))
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
@@ -99,15 +97,15 @@ class TestVientoPeligroso(unittest.TestCase):
         }
         for (playa, direccion), grados in casos.items():
             with self.subTest(playa=playa, direccion=direccion):
-                self.assertEqual(
-                    self.playas.grados_entre_viento_y_orientacion(playa, con_viento_desde(direccion)), grados
-                )
+                condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
+                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(playa, condiciones), grados)
 
     def test_es_peligroso_a_partir_del_margen(self):
         casos = {248: False, 277: False, 278: True}
         for direccion, peligroso in casos.items():
             with self.subTest(direccion=direccion):
-                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO, con_viento_desde(direccion)), peligroso)
+                condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
+                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO, condiciones), peligroso)
 
 class TestVientoYOlasPasanDelLimite(unittest.TestCase):
     def setUp(self):
@@ -132,7 +130,7 @@ class TestMotivosNoApta(unittest.TestCase):
         casos = (
             (CONDICIONES, Bandera.VERDE, []),
             (CONDICIONES, Bandera.ROJA, ["bandera"]),
-            (con_viento_desde(278), Bandera.VERDE, ["viento de tierra"]),
+            (replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=278)), Bandera.VERDE, ["viento de tierra"]),
             (replace(CONDICIONES, viento=replace(CONDICIONES.viento, fuerza_kmh=18)), Bandera.VERDE, ["viento fuerte"]),
             (replace(CONDICIONES, altura_olas_metros=0.6), Bandera.VERDE, ["olas"]),
             (replace(CONDICIONES, viento=Viento(fuerza_kmh=18, direccion_grados=278), altura_olas_metros=0.6), Bandera.ROJA, ["bandera", "viento de tierra", "viento fuerte", "olas"]),
