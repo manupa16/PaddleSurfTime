@@ -24,8 +24,6 @@ def con_viento_desde(direccion_grados):
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
-HORAS_VIENTO = horas_de_prevision(VIENTO)
-HORAS_OLAS = horas_de_prevision(OLAS)
 BANDERAS = (DATOS / "banderas_murcia.html").read_text()
 BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON")
 
@@ -149,11 +147,15 @@ class TestMotivosNoApta(unittest.TestCase):
                 self.assertEqual(playas.motivos_no_apta(BOLNUEVO, NUEVE), motivos)
 
 class TestPrevisionPorHora(unittest.TestCase):
+    def setUp(self):
+        self.horas_viento = horas_de_prevision(VIENTO)
+        self.horas_olas = horas_de_prevision(OLAS)
+
     def test_da_el_valor_de_cada_dato_a_las_nueve(self):
         casos = {
-            "wind_speed_10m": (HORAS_VIENTO, 6.7),
-            "wind_direction_10m": (HORAS_VIENTO, 344),
-            "wave_height": (HORAS_OLAS, 0.4),
+            "wind_speed_10m": (self.horas_viento, 6.7),
+            "wind_direction_10m": (self.horas_viento, 344),
+            "wave_height": (self.horas_olas, 0.4),
         }
         for dato, (horas, valor) in casos.items():
             with self.subTest(dato=dato):
@@ -161,7 +163,7 @@ class TestPrevisionPorHora(unittest.TestCase):
 
     def test_dato_que_no_esta_en_la_prevision_da_error(self):
         with self.assertRaises(KeyError):
-            prevision_por_hora(HORAS_OLAS, "wind_speed_10m")
+            prevision_por_hora(self.horas_olas, "wind_speed_10m")
 
 class TestActualizarBanderas(unittest.TestCase):
     def test_guarda_la_bandera_de_cada_playa(self):
