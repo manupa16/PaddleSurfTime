@@ -1,5 +1,4 @@
 import unittest
-from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -9,10 +8,6 @@ from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
 
-CONDICIONES = CondicionesMar(
-    viento=Viento(fuerza_kmh=12, direccion_grados=248),
-    altura_olas_metros=0.4,
-)
 NUEVE = datetime(2024, 9, 11, 9)
 CALBLANQUE = ("Calblanque", "Cartagena")
 DATOS = Path(__file__).parent / "datos"
@@ -96,34 +91,34 @@ class TestBanderaALaLlegada(ConLaCostaDeLaHU001):
 class TestVientoPeligroso(ConLaCostaDeLaHU001):
     def test_grados_entre_viento_y_orientacion(self):
         casos = {
-            (165, 248): 83,
-            (10, 350): 20,
+            datetime(2024, 9, 11, 12): 47,
+            datetime(2024, 9, 11, 10): 165,
         }
-        for (orientacion_grados, direccion_grados), grados in casos.items():
-            with self.subTest(orientacion_grados=orientacion_grados, direccion_grados=direccion_grados):
-                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(orientacion_grados, direccion_grados), grados)
+        for llegada, grados in casos.items():
+            with self.subTest(llegada=llegada):
+                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(BOLNUEVO_OASIS, llegada), grados)
 
     def test_es_peligroso_a_partir_del_margen(self):
-        casos = {248: False, 277: False, 278: True}
-        for direccion, peligroso in casos.items():
-            with self.subTest(direccion=direccion):
-                condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
-                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO_OASIS, condiciones), peligroso)
+        casos = {datetime(2024, 9, 11, 12): False, NUEVE: True}
+        for llegada, peligroso in casos.items():
+            with self.subTest(llegada=llegada):
+                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO_OASIS, llegada), peligroso)
 
 class TestVientoYOlasPasanDelLimite(ConLaCostaDeLaHU001):
     def test_viento_demasiado_fuerte_a_partir_del_umbral(self):
-        casos = {12: False, 18: True}
-        for fuerza_kmh, demasiado_fuerte in casos.items():
-            with self.subTest(fuerza_kmh=fuerza_kmh):
-                condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, fuerza_kmh=fuerza_kmh))
-                self.assertEqual(self.playas.viento_demasiado_fuerte(condiciones), demasiado_fuerte)
+        casos = {
+            (BOLNUEVO_OASIS, NUEVE): False,
+            (ENTREMARES, datetime(2024, 9, 11, 19)): True,
+        }
+        for (playa, llegada), demasiado_fuerte in casos.items():
+            with self.subTest(playa=playa, llegada=llegada):
+                self.assertEqual(self.playas.viento_demasiado_fuerte(playa, llegada), demasiado_fuerte)
 
     def test_olas_demasiado_altas_a_partir_del_umbral(self):
-        casos = {0.4: False, 0.6: True}
-        for altura_olas_metros, demasiado_altas in casos.items():
-            with self.subTest(altura_olas_metros=altura_olas_metros):
-                condiciones = replace(CONDICIONES, altura_olas_metros=altura_olas_metros)
-                self.assertEqual(self.playas.olas_demasiado_altas(condiciones), demasiado_altas)
+        casos = {NUEVE: False, datetime(2024, 9, 11, 22): True}
+        for llegada, demasiado_altas in casos.items():
+            with self.subTest(llegada=llegada):
+                self.assertEqual(self.playas.olas_demasiado_altas(BOLNUEVO_OASIS, llegada), demasiado_altas)
 
 class TestBanderasPublicadas(ConLaCostaDeLaHU001):
     def test_da_la_bandera_de_cada_playa(self):
@@ -146,6 +141,7 @@ class TestHU001(ConLaCostaDeLaHU001):
             (BOLNUEVO_OASIS, datetime(2024, 9, 11, 12)): [],
             (BOLNUEVO_OASIS, datetime(2024, 9, 11, 22)): ["olas"],
             (ENTREMARES, datetime(2024, 9, 11, 9)): ["bandera"],
+            (ENTREMARES, datetime(2024, 9, 11, 19)): ["bandera", "viento fuerte"],
         }
         for (playa, llegada), motivos in casos.items():
             with self.subTest(playa=playa, llegada=llegada):

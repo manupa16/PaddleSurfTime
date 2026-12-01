@@ -26,26 +26,25 @@ class PlayasDeLaCosta:
     def bandera_impide_salir(self, playa: tuple[str, str], llegada: datetime) -> bool:
         return self.bandera_a_la_llegada(playa, llegada) in (Bandera.AMARILLA, Bandera.ROJA)
 
-    def grados_entre_viento_y_orientacion(self, orientacion_grados: int, direccion_grados: int) -> int:
-        diferencia = abs(direccion_grados - orientacion_grados)
+    def grados_entre_viento_y_orientacion(self, playa: tuple[str, str], llegada: datetime) -> int:
+        diferencia = abs(self.condiciones_a_la_llegada(playa, llegada).viento.direccion_grados - self.playas[playa].orientacion_grados)
         return min(diferencia, 360 - diferencia)
 
-    def viento_peligroso(self, playa: tuple[str, str], condiciones: CondicionesMar) -> bool:
-        return self.grados_entre_viento_y_orientacion(self.playas[playa].orientacion_grados, condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
+    def viento_peligroso(self, playa: tuple[str, str], llegada: datetime) -> bool:
+        return self.grados_entre_viento_y_orientacion(playa, llegada) >= self.umbrales.margen_viento_peligroso_grados
 
-    def viento_demasiado_fuerte(self, condiciones: CondicionesMar) -> bool:
-        return condiciones.viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh
+    def viento_demasiado_fuerte(self, playa: tuple[str, str], llegada: datetime) -> bool:
+        return self.condiciones_a_la_llegada(playa, llegada).viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh
 
-    def olas_demasiado_altas(self, condiciones: CondicionesMar) -> bool:
-        return condiciones.altura_olas_metros >= self.umbrales.altura_olas_metros
+    def olas_demasiado_altas(self, playa: tuple[str, str], llegada: datetime) -> bool:
+        return self.condiciones_a_la_llegada(playa, llegada).altura_olas_metros >= self.umbrales.altura_olas_metros
 
     def motivos_no_apta(self, playa: tuple[str, str], llegada: datetime) -> list[str]:
-        condiciones = self.condiciones_a_la_llegada(playa, llegada)
         comprobaciones = {
             "bandera": self.bandera_impide_salir(playa, llegada),
-            "viento de tierra": self.viento_peligroso(playa, condiciones),
-            "viento fuerte": self.viento_demasiado_fuerte(condiciones),
-            "olas": self.olas_demasiado_altas(condiciones),
+            "viento de tierra": self.viento_peligroso(playa, llegada),
+            "viento fuerte": self.viento_demasiado_fuerte(playa, llegada),
+            "olas": self.olas_demasiado_altas(playa, llegada),
         }
         return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
 
