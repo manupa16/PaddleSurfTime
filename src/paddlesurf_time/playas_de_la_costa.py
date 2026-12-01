@@ -12,10 +12,10 @@ from paddlesurf_time.viento import Viento
 class PlayasDeLaCosta:
     umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
 
-    def __init__(self, previsiones: dict[Playa, tuple[str, str]], estado_playas: str):
+    def __init__(self, previsiones: dict[tuple[str, str, int], tuple[str, str]], estado_playas: str):
         publicadas = self.banderas_publicadas(estado_playas)
-        self.condiciones = {playa: self.juntar_condiciones(viento, olas) for playa, (viento, olas) in previsiones.items()}
-        self.banderas = {playa: publicadas[(playa.nombre, playa.municipio)] for playa in previsiones}
+        self.condiciones = {Playa(nombre=nombre, municipio=municipio, orientacion_grados=orientacion_grados): self.juntar_condiciones(viento, olas) for (nombre, municipio, orientacion_grados), (viento, olas) in previsiones.items()}
+        self.banderas = {playa: publicadas[(playa.nombre, playa.municipio)] for playa in self.condiciones}
 
     def condiciones_a_la_llegada(self, playa: Playa, llegada: datetime) -> CondicionesMar:
         return self.condiciones[playa][(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]

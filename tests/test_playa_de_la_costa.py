@@ -16,18 +16,18 @@ CONDICIONES = CondicionesMar(
 )
 NUEVE = datetime(2024, 9, 11, 9)
 CALBLANQUE = Playa(nombre="Calblanque", municipio="Cartagena", orientacion_grados=10)
-MALAGUETA = Playa(nombre="LA MALAGUETA", municipio="MALAGA", orientacion_grados=135)
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
 BANDERAS = (DATOS / "banderas_murcia.html").read_text()
 BOLNUEVO_OASIS = Playa(nombre="BOLNUEVO (OASIS)", municipio="MAZARRON", orientacion_grados=165)
+DATOS_BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON", 165)
 
 
 class ConLaCostaDeLaHU001(unittest.TestCase):
     def setUp(self):
         self.playas = PlayasDeLaCosta(
-            previsiones={BOLNUEVO_OASIS: (VIENTO, OLAS)},
+            previsiones={DATOS_BOLNUEVO_OASIS: (VIENTO, OLAS)},
             estado_playas=BANDERAS,
         )
 
@@ -35,8 +35,8 @@ class ConLaCostaDeLaHU001(unittest.TestCase):
 class TestCrearLaCosta(unittest.TestCase):
     def test_sin_algun_dato_de_una_playa_da_error(self):
         casos = {
-            "playa sin bandera en la página": {MALAGUETA: (VIENTO, OLAS)},
-            "previsión sin el viento": {BOLNUEVO_OASIS: (OLAS, OLAS)},
+            "playa sin bandera en la página": {("LA MALAGUETA", "MALAGA", 135): (VIENTO, OLAS)},
+            "previsión sin el viento": {DATOS_BOLNUEVO_OASIS: (OLAS, OLAS)},
         }
         for caso, previsiones in casos.items():
             with self.subTest(caso):
