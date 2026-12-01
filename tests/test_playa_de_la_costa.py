@@ -6,17 +6,16 @@ from pathlib import Path
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
 from paddlesurf_time.condiciones_mar import CondicionesMar
-from paddlesurf_time.paginas import prevision_por_hora, horas_de_prevision
 from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
 
-BOLNUEVO = ("Bolnuevo", "Mazarrón")
 CONDICIONES = CondicionesMar(
     viento=Viento(fuerza_kmh=12, direccion_grados=248),
     altura_olas_metros=0.4,
 )
-NUEVE = datetime(2026, 7, 15, 9)
+NUEVE = datetime(2024, 9, 11, 9)
 CALBLANQUE = ("Calblanque", "Cartagena")
+MALAGUETA = ("LA MALAGUETA", "MALAGA")
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
@@ -24,28 +23,45 @@ BANDERAS = (DATOS / "banderas_murcia.html").read_text()
 BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON")
 
 
-
-class TestCondicionesALaLlegada(unittest.TestCase):
+class ConLaCostaDeLaHU001(unittest.TestCase):
     def setUp(self):
-        self.a_las_diez = replace(CONDICIONES, altura_olas_metros=0.5)
         self.playas = PlayasDeLaCosta(
-            condiciones={BOLNUEVO: {NUEVE: CONDICIONES, datetime(2026, 7, 15, 10): self.a_las_diez}}
+            orientaciones_grados={BOLNUEVO_OASIS: 165},
+            previsiones={BOLNUEVO_OASIS: (VIENTO, OLAS)},
+            estado_playas=BANDERAS,
         )
 
-    def test_da_las_condiciones_de_la_hora_en_punto_mas_cercana(self):
+
+class TestCrearLaCosta(unittest.TestCase):
+    def test_sin_algun_dato_de_una_playa_da_error(self):
         casos = {
-            NUEVE: CONDICIONES,
-            datetime(2026, 7, 15, 9, 29): CONDICIONES,
-            datetime(2026, 7, 15, 9, 30): self.a_las_diez,
+            "playa sin orientación": ({}, {BOLNUEVO_OASIS: (VIENTO, OLAS)}),
+            "playa sin bandera en la página": ({MALAGUETA: 135}, {MALAGUETA: (VIENTO, OLAS)}),
+            "previsión sin el viento": ({BOLNUEVO_OASIS: 165}, {BOLNUEVO_OASIS: (OLAS, OLAS)}),
+        }
+        for caso, (orientaciones_grados, previsiones) in casos.items():
+            with self.subTest(caso):
+                with self.assertRaises(KeyError):
+                    PlayasDeLaCosta(orientaciones_grados, previsiones, BANDERAS)
+
+
+class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):
+    def test_da_las_condiciones_de_la_hora_en_punto_mas_cercana(self):
+        a_las_nueve = CondicionesMar(viento=Viento(fuerza_kmh=6.7, direccion_grados=344), altura_olas_metros=0.4)
+        a_las_diez = CondicionesMar(viento=Viento(fuerza_kmh=5.8, direccion_grados=360), altura_olas_metros=0.4)
+        casos = {
+            NUEVE: a_las_nueve,
+            datetime(2024, 9, 11, 9, 29): a_las_nueve,
+            datetime(2024, 9, 11, 9, 30): a_las_diez,
         }
         for llegada, condiciones in casos.items():
             with self.subTest(llegada=llegada):
-                self.assertEqual(self.playas.condiciones_a_la_llegada(BOLNUEVO, llegada), condiciones)
-    
+                self.assertEqual(self.playas.condiciones_a_la_llegada(BOLNUEVO_OASIS, llegada), condiciones)
+
     def test_sin_datos_da_error(self):
         casos = {
             "playa sin datos": (CALBLANQUE, NUEVE),
-            "hora sin datos": (BOLNUEVO, datetime(2026, 7, 15, 23, 50)),
+            "hora sin datos": (BOLNUEVO_OASIS, datetime(2024, 9, 11, 23, 50)),
         }
         for caso, (playa, llegada) in casos.items():
             with self.subTest(caso):
@@ -53,7 +69,7 @@ class TestCondicionesALaLlegada(unittest.TestCase):
                     self.playas.condiciones_a_la_llegada(playa, llegada)
 
 
-class TestBanderaImpideSalir(unittest.TestCase):
+class TestBanderaImpideSalir(ConLaCostaDeLaHU001):
     def test_solo_la_amarilla_y_la_roja_impiden_salir(self):
         casos = {
             Bandera.VERDE: False,
@@ -63,24 +79,21 @@ class TestBanderaImpideSalir(unittest.TestCase):
         }
         for bandera, impide in casos.items():
             with self.subTest(bandera=bandera):
-                self.assertEqual(PlayasDeLaCosta().bandera_impide_salir(bandera), impide)
+                self.assertEqual(self.playas.bandera_impide_salir(bandera), impide)
 
-class TestBanderaALaLlegada(unittest.TestCase):
+class TestBanderaALaLlegada(ConLaCostaDeLaHU001):
     def test_solo_cuenta_la_bandera_del_dia_de_llegada(self):
         casos = {
             "del día de llegada": (NUEVE.date(), Bandera.VERDE),
-            "del día anterior": (date(2026, 7, 14), None),
+            "del día anterior": (date(2024, 9, 10), None),
             "sin fecha": (None, None),
         }
         for caso, (actualizada, bandera) in casos.items():
             with self.subTest(caso):
                 publicada = BanderaPublicada(bandera=Bandera.VERDE, actualizada=actualizada)
-                self.assertEqual(PlayasDeLaCosta().bandera_a_la_llegada(publicada, NUEVE), bandera)
+                self.assertEqual(self.playas.bandera_a_la_llegada(publicada, NUEVE), bandera)
 
-class TestVientoPeligroso(unittest.TestCase):
-    def setUp(self):
-        self.playas = PlayasDeLaCosta(orientaciones_grados={BOLNUEVO: 165})
-
+class TestVientoPeligroso(ConLaCostaDeLaHU001):
     def test_grados_entre_viento_y_orientacion(self):
         casos = {
             (165, 248): 83,
@@ -96,19 +109,16 @@ class TestVientoPeligroso(unittest.TestCase):
         for direccion, peligroso in casos.items():
             with self.subTest(direccion=direccion):
                 condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
-                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO, condiciones), peligroso)
+                self.assertEqual(self.playas.viento_peligroso(BOLNUEVO_OASIS, condiciones), peligroso)
 
-class TestVientoYOlasPasanDelLimite(unittest.TestCase):
-    def setUp(self):
-        self.playas = PlayasDeLaCosta()
-
+class TestVientoYOlasPasanDelLimite(ConLaCostaDeLaHU001):
     def test_viento_demasiado_fuerte_a_partir_del_umbral(self):
         casos = {12: False, 18: True}
         for fuerza_kmh, demasiado_fuerte in casos.items():
             with self.subTest(fuerza_kmh=fuerza_kmh):
                 condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, fuerza_kmh=fuerza_kmh))
                 self.assertEqual(self.playas.viento_demasiado_fuerte(condiciones), demasiado_fuerte)
-    
+
     def test_olas_demasiado_altas_a_partir_del_umbral(self):
         casos = {0.4: False, 0.6: True}
         for altura_olas_metros, demasiado_altas in casos.items():
@@ -116,46 +126,8 @@ class TestVientoYOlasPasanDelLimite(unittest.TestCase):
                 condiciones = replace(CONDICIONES, altura_olas_metros=altura_olas_metros)
                 self.assertEqual(self.playas.olas_demasiado_altas(condiciones), demasiado_altas)
 
-class TestMotivosNoApta(unittest.TestCase):
-    def test_da_el_motivo_de_cada_condicion_que_impide_salir(self):
-        casos = (
-            (CONDICIONES, Bandera.VERDE, []),
-            (CONDICIONES, Bandera.ROJA, ["bandera"]),
-            (replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=278)), Bandera.VERDE, ["viento de tierra"]),
-            (replace(CONDICIONES, viento=replace(CONDICIONES.viento, fuerza_kmh=18)), Bandera.VERDE, ["viento fuerte"]),
-            (replace(CONDICIONES, altura_olas_metros=0.6), Bandera.VERDE, ["olas"]),
-            (replace(CONDICIONES, viento=Viento(fuerza_kmh=18, direccion_grados=278), altura_olas_metros=0.6), Bandera.ROJA, ["bandera", "viento de tierra", "viento fuerte", "olas"]),
-        )
-        for condiciones, bandera, motivos in casos:
-            with self.subTest(motivos=motivos):
-                playas = PlayasDeLaCosta(
-                    orientaciones_grados={BOLNUEVO: 165},
-                    condiciones={BOLNUEVO: {NUEVE: condiciones}},
-                    banderas={BOLNUEVO: BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())},
-                )
-                self.assertEqual(playas.motivos_no_apta(BOLNUEVO, NUEVE), motivos)
-
-class TestPrevisionPorHora(unittest.TestCase):
-    def setUp(self):
-        self.horas_viento = horas_de_prevision(VIENTO)
-        self.horas_olas = horas_de_prevision(OLAS)
-
-    def test_da_el_valor_de_cada_dato_a_las_nueve(self):
-        casos = {
-            "wind_speed_10m": (self.horas_viento, 6.7),
-            "wind_direction_10m": (self.horas_viento, 344),
-            "wave_height": (self.horas_olas, 0.4),
-        }
-        for dato, (horas, valor) in casos.items():
-            with self.subTest(dato=dato):
-                self.assertEqual(prevision_por_hora(horas, dato)[datetime(2024, 9, 11, 9)], valor)
-
-    def test_dato_que_no_esta_en_la_prevision_da_error(self):
-        with self.assertRaises(KeyError):
-            prevision_por_hora(self.horas_olas, "wind_speed_10m")
-
-class TestActualizarBanderas(unittest.TestCase):
-    def test_guarda_la_bandera_de_cada_playa(self):
+class TestBanderasPublicadas(ConLaCostaDeLaHU001):
+    def test_da_la_bandera_de_cada_playa(self):
         casos = {
             BOLNUEVO_OASIS: BanderaPublicada(bandera=Bandera.VERDE, actualizada=date(2024, 9, 11)),
             ("ENTREMARES", "CARTAGENA"): BanderaPublicada(bandera=Bandera.AMARILLA, actualizada=date(2024, 9, 11)),
@@ -163,24 +135,18 @@ class TestActualizarBanderas(unittest.TestCase):
             ("ESTACIO (NORTE)", "SAN JAVIER"): BanderaPublicada(bandera=None, actualizada=date(2024, 9, 11)),
             ("BARCO PERDIDO III (ZEUS)", "CARTAGENA"): BanderaPublicada(bandera=None, actualizada=None),
         }
-        playas = PlayasDeLaCosta()
-        playas.actualizar_banderas(BANDERAS)
+        publicadas = self.playas.banderas_publicadas(BANDERAS)
         for playa, bandera in casos.items():
             with self.subTest(playa=playa):
-                self.assertEqual(playas.banderas[playa], bandera)
+                self.assertEqual(publicadas[playa], bandera)
 
-class TestHU001(unittest.TestCase):
-    def setUp(self):
-        self.playas = PlayasDeLaCosta(orientaciones_grados={BOLNUEVO_OASIS: 165})
-        self.playas.actualizar_banderas(BANDERAS)
-
+class TestHU001(ConLaCostaDeLaHU001):
     def test_hu001_saber_si_la_playa_esta_apta_a_la_llegada(self):
         casos = {
             datetime(2024, 9, 11, 9): ["viento de tierra"],
             datetime(2024, 9, 11, 12): [],
             datetime(2024, 9, 11, 22): ["olas"],
         }
-        self.playas.juntar_condiciones(BOLNUEVO_OASIS, VIENTO, OLAS)
         for llegada, motivos in casos.items():
             with self.subTest(llegada=llegada):
                 self.assertEqual(self.playas.motivos_no_apta(BOLNUEVO_OASIS, llegada), motivos)

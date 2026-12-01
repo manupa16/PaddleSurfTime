@@ -1,4 +1,3 @@
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from paddlesurf_time.condiciones_mar import CondicionesMar
@@ -11,14 +10,14 @@ from paddlesurf_time.viento import Viento
 type Playa = tuple[str, str]
 
 
-@dataclass(eq=False)
 class PlayasDeLaCosta:
-    orientaciones_grados: dict[Playa, int] = field(default_factory=dict)
-    condiciones: dict[Playa, dict[datetime, CondicionesMar]] = field(
-        default_factory=dict
-    )
-    banderas: dict[Playa, BanderaPublicada] = field(default_factory=dict)
-    umbrales: Umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
+    umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
+
+    def __init__(self, orientaciones_grados: dict[Playa, int], previsiones: dict[Playa, tuple[str, str]], estado_playas: str):
+        publicadas = self.banderas_publicadas(estado_playas)
+        self.orientaciones_grados = {playa: orientaciones_grados[playa] for playa in previsiones}
+        self.condiciones = {playa: self.juntar_condiciones(viento, olas) for playa, (viento, olas) in previsiones.items()}
+        self.banderas = {playa: publicadas[playa] for playa in previsiones}
 
     def condiciones_a_la_llegada(self, playa: Playa, llegada: datetime) -> CondicionesMar:
         return self.condiciones[playa][(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
@@ -53,22 +52,22 @@ class PlayasDeLaCosta:
         }
         return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
 
-    def actualizar_banderas(self, estado_playas: str) -> None:
-        self.banderas.update({
+    def banderas_publicadas(self, estado_playas: str) -> dict[Playa, BanderaPublicada]:
+        return {
             (playa, municipio): BanderaPublicada(
                 bandera=Bandera.__members__.get(bandera),
                 actualizada=fecha_de_actualizacion(actualizada),
             )
             for playa, municipio, bandera, _, actualizada in celdas_de_banderas(estado_playas)
-        })
+        }
 
-    def juntar_condiciones(self, playa: Playa, prevision_viento: str, prevision_olas: str) -> None:
+    def juntar_condiciones(self, prevision_viento: str, prevision_olas: str) -> dict[datetime, CondicionesMar]:
         viento = horas_de_prevision(prevision_viento)
         olas = horas_de_prevision(prevision_olas)
         fuerzas = prevision_por_hora(viento, "wind_speed_10m")
         direcciones = prevision_por_hora(viento, "wind_direction_10m")
         alturas = prevision_por_hora(olas, "wave_height")
-        self.condiciones[playa] = {
+        return {
             hora: CondicionesMar(
                 viento=Viento(fuerza_kmh=fuerzas[hora], direccion_grados=direcciones[hora]),
                 altura_olas_metros=alturas[hora],
