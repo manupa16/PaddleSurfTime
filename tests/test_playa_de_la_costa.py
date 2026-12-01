@@ -8,25 +8,25 @@ from paddlesurf_time.bandera_publicada import BanderaPublicada
 from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
+from paddlesurf_time.playa import Playa
 
 CONDICIONES = CondicionesMar(
     viento=Viento(fuerza_kmh=12, direccion_grados=248),
     altura_olas_metros=0.4,
 )
 NUEVE = datetime(2024, 9, 11, 9)
-CALBLANQUE = ("Calblanque", "Cartagena")
-MALAGUETA = ("LA MALAGUETA", "MALAGA")
+CALBLANQUE = Playa(nombre="Calblanque", municipio="Cartagena", orientacion_grados=10)
+MALAGUETA = Playa(nombre="LA MALAGUETA", municipio="MALAGA", orientacion_grados=135)
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
 BANDERAS = (DATOS / "banderas_murcia.html").read_text()
-BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON")
+BOLNUEVO_OASIS = Playa(nombre="BOLNUEVO (OASIS)", municipio="MAZARRON", orientacion_grados=165)
 
 
 class ConLaCostaDeLaHU001(unittest.TestCase):
     def setUp(self):
         self.playas = PlayasDeLaCosta(
-            orientaciones_grados={BOLNUEVO_OASIS: 165},
             previsiones={BOLNUEVO_OASIS: (VIENTO, OLAS)},
             estado_playas=BANDERAS,
         )
@@ -35,14 +35,13 @@ class ConLaCostaDeLaHU001(unittest.TestCase):
 class TestCrearLaCosta(unittest.TestCase):
     def test_sin_algun_dato_de_una_playa_da_error(self):
         casos = {
-            "playa sin orientación": ({}, {BOLNUEVO_OASIS: (VIENTO, OLAS)}),
-            "playa sin bandera en la página": ({MALAGUETA: 135}, {MALAGUETA: (VIENTO, OLAS)}),
-            "previsión sin el viento": ({BOLNUEVO_OASIS: 165}, {BOLNUEVO_OASIS: (OLAS, OLAS)}),
+            "playa sin bandera en la página": {MALAGUETA: (VIENTO, OLAS)},
+            "previsión sin el viento": {BOLNUEVO_OASIS: (OLAS, OLAS)},
         }
-        for caso, (orientaciones_grados, previsiones) in casos.items():
+        for caso, previsiones in casos.items():
             with self.subTest(caso):
                 with self.assertRaises(KeyError):
-                    PlayasDeLaCosta(orientaciones_grados, previsiones, BANDERAS)
+                    PlayasDeLaCosta(previsiones, BANDERAS)
 
 
 class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):
@@ -128,7 +127,7 @@ class TestVientoYOlasPasanDelLimite(ConLaCostaDeLaHU001):
 class TestBanderasPublicadas(ConLaCostaDeLaHU001):
     def test_da_la_bandera_de_cada_playa(self):
         casos = {
-            BOLNUEVO_OASIS: BanderaPublicada(bandera=Bandera.VERDE, actualizada=date(2024, 9, 11)),
+            ("BOLNUEVO (OASIS)", "MAZARRON"): BanderaPublicada(bandera=Bandera.VERDE, actualizada=date(2024, 9, 11)),
             ("ENTREMARES", "CARTAGENA"): BanderaPublicada(bandera=Bandera.AMARILLA, actualizada=date(2024, 9, 11)),
             ("BOLNUEVO (CENTRO)", "MAZARRON"): BanderaPublicada(bandera=None, actualizada=date(2024, 9, 3)),
             ("ESTACIO (NORTE)", "SAN JAVIER"): BanderaPublicada(bandera=None, actualizada=date(2024, 9, 11)),

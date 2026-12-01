@@ -4,20 +4,18 @@ from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.umbrales import Umbrales
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
+from paddlesurf_time.playa import Playa
 from paddlesurf_time.paginas import celdas_de_banderas, prevision_por_hora, horas_de_prevision, fecha_de_actualizacion
 from paddlesurf_time.viento import Viento
-
-type Playa = tuple[str, str]
 
 
 class PlayasDeLaCosta:
     umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
 
-    def __init__(self, orientaciones_grados: dict[Playa, int], previsiones: dict[Playa, tuple[str, str]], estado_playas: str):
+    def __init__(self, previsiones: dict[Playa, tuple[str, str]], estado_playas: str):
         publicadas = self.banderas_publicadas(estado_playas)
-        self.orientaciones_grados = {playa: orientaciones_grados[playa] for playa in previsiones}
         self.condiciones = {playa: self.juntar_condiciones(viento, olas) for playa, (viento, olas) in previsiones.items()}
-        self.banderas = {playa: publicadas[playa] for playa in previsiones}
+        self.banderas = {playa: publicadas[(playa.nombre, playa.municipio)] for playa in previsiones}
 
     def condiciones_a_la_llegada(self, playa: Playa, llegada: datetime) -> CondicionesMar:
         return self.condiciones[playa][(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
@@ -33,7 +31,7 @@ class PlayasDeLaCosta:
         return min(diferencia, 360 - diferencia)
 
     def viento_peligroso(self, playa: Playa, condiciones: CondicionesMar) -> bool:
-        return self.grados_entre_viento_y_orientacion(self.orientaciones_grados[playa], condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
+        return self.grados_entre_viento_y_orientacion(playa.orientacion_grados, condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
 
     def viento_demasiado_fuerte(self, condiciones: CondicionesMar) -> bool:
         return condiciones.viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh
@@ -52,7 +50,7 @@ class PlayasDeLaCosta:
         }
         return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
 
-    def banderas_publicadas(self, estado_playas: str) -> dict[Playa, BanderaPublicada]:
+    def banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
         return {
             (playa, municipio): BanderaPublicada(
                 bandera=Bandera.__members__.get(bandera),
