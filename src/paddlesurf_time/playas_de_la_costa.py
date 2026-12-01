@@ -28,12 +28,12 @@ class PlayasDeLaCosta:
     def bandera_impide_salir(self, bandera: Bandera | None) -> bool:
         return bandera in (Bandera.AMARILLA, Bandera.ROJA)
 
-    def grados_entre_viento_y_orientacion(self, orientacion_grados: int, condiciones: CondicionesMar) -> int:
-        diferencia = abs(condiciones.viento.direccion_grados - orientacion_grados)
+    def grados_entre_viento_y_orientacion(self, orientacion_grados: int, direccion_grados: int) -> int:
+        diferencia = abs(direccion_grados - orientacion_grados)
         return min(diferencia, 360 - diferencia)
 
     def viento_peligroso(self, playa: Playa, condiciones: CondicionesMar) -> bool:
-        return self.grados_entre_viento_y_orientacion(self.orientaciones_grados[playa], condiciones) >= self.umbrales.margen_viento_peligroso_grados
+        return self.grados_entre_viento_y_orientacion(self.orientaciones_grados[playa], condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
 
     def viento_demasiado_fuerte(self, condiciones: CondicionesMar) -> bool:
         return condiciones.viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh

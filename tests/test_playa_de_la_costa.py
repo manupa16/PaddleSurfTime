@@ -99,10 +99,9 @@ class TestVientoPeligroso(ConLaCostaDeLaHU001):
             (165, 248): 83,
             (10, 350): 20,
         }
-        for (orientacion_grados, direccion), grados in casos.items():
-            with self.subTest(orientacion_grados=orientacion_grados, direccion=direccion):
-                condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
-                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(orientacion_grados, condiciones), grados)
+        for (orientacion_grados, direccion_grados), grados in casos.items():
+            with self.subTest(orientacion_grados=orientacion_grados, direccion_grados=direccion_grados):
+                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(orientacion_grados, direccion_grados), grados)
 
     def test_es_peligroso_a_partir_del_margen(self):
         casos = {248: False, 277: False, 278: True}
