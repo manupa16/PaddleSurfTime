@@ -8,26 +8,24 @@ from paddlesurf_time.bandera_publicada import BanderaPublicada
 from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
-from paddlesurf_time.playa import Playa
 
 CONDICIONES = CondicionesMar(
     viento=Viento(fuerza_kmh=12, direccion_grados=248),
     altura_olas_metros=0.4,
 )
 NUEVE = datetime(2024, 9, 11, 9)
-CALBLANQUE = Playa(nombre="Calblanque", municipio="Cartagena", orientacion_grados=10)
+CALBLANQUE = ("Calblanque", "Cartagena")
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
 BANDERAS = (DATOS / "banderas_murcia.html").read_text()
-BOLNUEVO_OASIS = Playa(nombre="BOLNUEVO (OASIS)", municipio="MAZARRON", orientacion_grados=165)
-DATOS_BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON", 165)
+BOLNUEVO_OASIS = ("BOLNUEVO (OASIS)", "MAZARRON")
 
 
 class ConLaCostaDeLaHU001(unittest.TestCase):
     def setUp(self):
         self.playas = PlayasDeLaCosta(
-            previsiones={DATOS_BOLNUEVO_OASIS: (VIENTO, OLAS)},
+            playas={BOLNUEVO_OASIS: (165, VIENTO, OLAS)},
             estado_playas=BANDERAS,
         )
 
@@ -35,13 +33,13 @@ class ConLaCostaDeLaHU001(unittest.TestCase):
 class TestCrearLaCosta(unittest.TestCase):
     def test_sin_algun_dato_de_una_playa_da_error(self):
         casos = {
-            "playa sin bandera en la página": {("LA MALAGUETA", "MALAGA", 135): (VIENTO, OLAS)},
-            "previsión sin el viento": {DATOS_BOLNUEVO_OASIS: (OLAS, OLAS)},
+            "playa sin bandera en la página": {("LA MALAGUETA", "MALAGA"): (135, VIENTO, OLAS)},
+            "previsión sin el viento": {BOLNUEVO_OASIS: (165, OLAS, OLAS)},
         }
-        for caso, previsiones in casos.items():
+        for caso, playas in casos.items():
             with self.subTest(caso):
                 with self.assertRaises(KeyError):
-                    PlayasDeLaCosta(previsiones, BANDERAS)
+                    PlayasDeLaCosta(playas, BANDERAS)
 
 
 class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):

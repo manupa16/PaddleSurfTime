@@ -12,13 +12,12 @@ from paddlesurf_time.viento import Viento
 class PlayasDeLaCosta:
     umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
 
-    def __init__(self, previsiones: dict[tuple[str, str, int], tuple[str, str]], estado_playas: str):
+    def __init__(self, playas: dict[tuple[str, str], tuple[int, str, str]], estado_playas: str):
         publicadas = self.banderas_publicadas(estado_playas)
-        self.condiciones = {Playa(nombre=nombre, municipio=municipio, orientacion_grados=orientacion_grados): self.juntar_condiciones(viento, olas) for (nombre, municipio, orientacion_grados), (viento, olas) in previsiones.items()}
-        self.banderas = {playa: publicadas[(playa.nombre, playa.municipio)] for playa in self.condiciones}
+        self.playas = {playa: Playa(orientacion_grados=orientacion_grados, condiciones=self.juntar_condiciones(viento, olas), bandera=publicadas[playa]) for playa, (orientacion_grados, viento, olas) in playas.items()}
 
-    def condiciones_a_la_llegada(self, playa: Playa, llegada: datetime) -> CondicionesMar:
-        return self.condiciones[playa][(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
+    def condiciones_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> CondicionesMar:
+        return self.playas[playa].condiciones[(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
     
     def bandera_a_la_llegada(self, publicada: BanderaPublicada, llegada: datetime) -> Bandera | None:
         return publicada.bandera if publicada.actualizada == llegada.date() else None
@@ -30,8 +29,8 @@ class PlayasDeLaCosta:
         diferencia = abs(direccion_grados - orientacion_grados)
         return min(diferencia, 360 - diferencia)
 
-    def viento_peligroso(self, playa: Playa, condiciones: CondicionesMar) -> bool:
-        return self.grados_entre_viento_y_orientacion(playa.orientacion_grados, condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
+    def viento_peligroso(self, playa: tuple[str, str], condiciones: CondicionesMar) -> bool:
+        return self.grados_entre_viento_y_orientacion(self.playas[playa].orientacion_grados, condiciones.viento.direccion_grados) >= self.umbrales.margen_viento_peligroso_grados
 
     def viento_demasiado_fuerte(self, condiciones: CondicionesMar) -> bool:
         return condiciones.viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh
@@ -39,9 +38,9 @@ class PlayasDeLaCosta:
     def olas_demasiado_altas(self, condiciones: CondicionesMar) -> bool:
         return condiciones.altura_olas_metros >= self.umbrales.altura_olas_metros
 
-    def motivos_no_apta(self, playa: Playa, llegada: datetime) -> list[str]:
+    def motivos_no_apta(self, playa: tuple[str, str], llegada: datetime) -> list[str]:
         condiciones = self.condiciones_a_la_llegada(playa, llegada)
-        bandera = self.bandera_a_la_llegada(self.banderas[playa], llegada)
+        bandera = self.bandera_a_la_llegada(self.playas[playa].bandera, llegada)
         comprobaciones = {
             "bandera": self.bandera_impide_salir(bandera),
             "viento de tierra": self.viento_peligroso(playa, condiciones),
