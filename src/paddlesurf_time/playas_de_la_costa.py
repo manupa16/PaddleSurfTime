@@ -23,19 +23,18 @@ class PlayasDeLaCosta:
     def condiciones_a_la_llegada(self, playa: Playa, llegada: datetime) -> CondicionesMar:
         return self.condiciones[playa][(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
     
-    def bandera_a_la_llegada(self, playa: Playa, llegada: datetime) -> Bandera | None:
-        publicada = self.banderas[playa]
+    def bandera_a_la_llegada(self, publicada: BanderaPublicada, llegada: datetime) -> Bandera | None:
         return publicada.bandera if publicada.actualizada == llegada.date() else None
 
-    def bandera_impide_salir(self, playa: Playa, llegada: datetime) -> bool:
-        return self.bandera_a_la_llegada(playa, llegada) in (Bandera.AMARILLA, Bandera.ROJA)
+    def bandera_impide_salir(self, bandera: Bandera | None) -> bool:
+        return bandera in (Bandera.AMARILLA, Bandera.ROJA)
 
-    def grados_entre_viento_y_orientacion(self, playa: Playa, condiciones: CondicionesMar) -> int:
-        diferencia = abs(condiciones.viento.direccion_grados - self.orientaciones_grados[playa])
+    def grados_entre_viento_y_orientacion(self, orientacion_grados: int, condiciones: CondicionesMar) -> int:
+        diferencia = abs(condiciones.viento.direccion_grados - orientacion_grados)
         return min(diferencia, 360 - diferencia)
 
     def viento_peligroso(self, playa: Playa, condiciones: CondicionesMar) -> bool:
-        return self.grados_entre_viento_y_orientacion(playa, condiciones) >= self.umbrales.margen_viento_peligroso_grados
+        return self.grados_entre_viento_y_orientacion(self.orientaciones_grados[playa], condiciones) >= self.umbrales.margen_viento_peligroso_grados
 
     def viento_demasiado_fuerte(self, condiciones: CondicionesMar) -> bool:
         return condiciones.viento.fuerza_kmh >= self.umbrales.fuerza_viento_kmh
@@ -45,8 +44,9 @@ class PlayasDeLaCosta:
 
     def motivos_no_apta(self, playa: Playa, llegada: datetime) -> list[str]:
         condiciones = self.condiciones_a_la_llegada(playa, llegada)
+        bandera = self.bandera_a_la_llegada(self.banderas[playa], llegada)
         comprobaciones = {
-            "bandera": self.bandera_impide_salir(playa, llegada),
+            "bandera": self.bandera_impide_salir(bandera),
             "viento de tierra": self.viento_peligroso(playa, condiciones),
             "viento fuerte": self.viento_demasiado_fuerte(condiciones),
             "olas": self.olas_demasiado_altas(condiciones),

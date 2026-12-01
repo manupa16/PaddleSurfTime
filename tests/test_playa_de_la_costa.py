@@ -63,12 +63,7 @@ class TestBanderaImpideSalir(unittest.TestCase):
         }
         for bandera, impide in casos.items():
             with self.subTest(bandera=bandera):
-                playas = PlayasDeLaCosta(banderas={BOLNUEVO: BanderaPublicada(bandera=bandera, actualizada=NUEVE.date())})
-                self.assertEqual(playas.bandera_impide_salir(BOLNUEVO, NUEVE), impide)
-
-    def test_playa_sin_bandera_publicada_da_error(self):
-        with self.assertRaises(KeyError):
-            PlayasDeLaCosta().bandera_impide_salir(BOLNUEVO, NUEVE)
+                self.assertEqual(PlayasDeLaCosta().bandera_impide_salir(bandera), impide)
 
 class TestBanderaALaLlegada(unittest.TestCase):
     def test_solo_cuenta_la_bandera_del_dia_de_llegada(self):
@@ -79,24 +74,22 @@ class TestBanderaALaLlegada(unittest.TestCase):
         }
         for caso, (actualizada, bandera) in casos.items():
             with self.subTest(caso):
-                playas = PlayasDeLaCosta(
-                    banderas={BOLNUEVO: BanderaPublicada(bandera=Bandera.VERDE, actualizada=actualizada)}
-                )
-                self.assertEqual(playas.bandera_a_la_llegada(BOLNUEVO, NUEVE), bandera)
+                publicada = BanderaPublicada(bandera=Bandera.VERDE, actualizada=actualizada)
+                self.assertEqual(PlayasDeLaCosta().bandera_a_la_llegada(publicada, NUEVE), bandera)
 
 class TestVientoPeligroso(unittest.TestCase):
     def setUp(self):
-        self.playas = PlayasDeLaCosta(orientaciones_grados={BOLNUEVO: 165, CALBLANQUE: 10})
+        self.playas = PlayasDeLaCosta(orientaciones_grados={BOLNUEVO: 165})
 
     def test_grados_entre_viento_y_orientacion(self):
         casos = {
-            (BOLNUEVO, 248): 83,
-            (CALBLANQUE, 350): 20,
+            (165, 248): 83,
+            (10, 350): 20,
         }
-        for (playa, direccion), grados in casos.items():
-            with self.subTest(playa=playa, direccion=direccion):
+        for (orientacion_grados, direccion), grados in casos.items():
+            with self.subTest(orientacion_grados=orientacion_grados, direccion=direccion):
                 condiciones = replace(CONDICIONES, viento=replace(CONDICIONES.viento, direccion_grados=direccion))
-                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(playa, condiciones), grados)
+                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(orientacion_grados, condiciones), grados)
 
     def test_es_peligroso_a_partir_del_margen(self):
         casos = {248: False, 277: False, 278: True}
