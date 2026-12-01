@@ -4,6 +4,7 @@ from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.umbrales import Umbrales
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
+from paddlesurf_time.dato_que_falta import DatoQueFalta
 from paddlesurf_time.playa import Playa
 from paddlesurf_time.paginas import celdas_de_banderas, prevision_por_hora, horas_de_prevision, fecha_de_actualizacion
 from paddlesurf_time.viento import Viento
@@ -14,6 +15,9 @@ class PlayasDeLaCosta:
 
     def __init__(self, playas: dict[tuple[str, str], tuple[int, str, str]], estado_playas: str):
         publicadas = self.banderas_publicadas(estado_playas)
+        sin_bandera = playas.keys() - publicadas.keys()
+        if sin_bandera:
+            raise DatoQueFalta(f"bandera de {sin_bandera}")
         self.playas = {playa: Playa(orientacion_grados=orientacion_grados, condiciones=self.juntar_condiciones(viento, olas), bandera=publicadas[playa]) for playa, (orientacion_grados, viento, olas) in playas.items()}
 
     def condiciones_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> CondicionesMar:

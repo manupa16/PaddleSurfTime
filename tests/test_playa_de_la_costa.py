@@ -5,6 +5,7 @@ from pathlib import Path
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
 from paddlesurf_time.condiciones_mar import CondicionesMar
+from paddlesurf_time.dato_que_falta import DatoQueFalta
 from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
 
@@ -34,12 +35,12 @@ class ConLaCostaDeLaHU001(unittest.TestCase):
 class TestCrearLaCosta(unittest.TestCase):
     def test_sin_algun_dato_de_una_playa_da_error(self):
         casos = {
-            "playa sin bandera en la página": {("LA MALAGUETA", "MALAGA"): (135, VIENTO, OLAS)},
-            "previsión sin el viento": {BOLNUEVO_OASIS: (165, OLAS, OLAS)},
+            "playa sin bandera en la página": ({("LA MALAGUETA", "MALAGA"): (135, VIENTO, OLAS)}, "bandera"),
+            "previsión sin el viento": ({BOLNUEVO_OASIS: (165, OLAS, OLAS)}, "wind_speed_10m"),
         }
-        for caso, playas in casos.items():
+        for caso, (playas, dato) in casos.items():
             with self.subTest(caso):
-                with self.assertRaises(KeyError):
+                with self.assertRaisesRegex(DatoQueFalta, dato):
                     PlayasDeLaCosta(playas, BANDERAS)
 
 
