@@ -14,11 +14,11 @@ class PlayasDeLaCosta:
     umbrales = Umbrales(fuerza_viento_kmh=18, altura_olas_metros=0.6, margen_viento_peligroso_grados=112.5)
 
     def __init__(self, playas: dict[tuple[str, str], tuple[int, str, str]], estado_playas: str):
-        publicadas = self.banderas_publicadas(estado_playas)
+        publicadas = self._banderas_publicadas(estado_playas)
         sin_bandera = playas.keys() - publicadas.keys()
         if sin_bandera:
             raise DatoQueFalta(f"bandera de {sin_bandera}")
-        self.playas = {playa: Playa(orientacion_grados=orientacion_grados, condiciones=self.juntar_condiciones(viento, olas), bandera=publicadas[playa]) for playa, (orientacion_grados, viento, olas) in playas.items()}
+        self.playas = {playa: Playa(orientacion_grados=orientacion_grados, condiciones=self._juntar_condiciones(viento, olas), bandera=publicadas[playa]) for playa, (orientacion_grados, viento, olas) in playas.items()}
 
     def condiciones_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> CondicionesMar:
         return self.playas[playa].condiciones[(llegada + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)]
@@ -52,7 +52,7 @@ class PlayasDeLaCosta:
         }
         return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
 
-    def banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
+    def _banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
         return {
             (playa, municipio): BanderaPublicada(
                 bandera=Bandera.__members__.get(bandera),
@@ -61,7 +61,7 @@ class PlayasDeLaCosta:
             for playa, municipio, bandera, _, actualizada in celdas_de_banderas(estado_playas)
         }
 
-    def juntar_condiciones(self, prevision_viento: str, prevision_olas: str) -> dict[datetime, CondicionesMar]:
+    def _juntar_condiciones(self, prevision_viento: str, prevision_olas: str) -> dict[datetime, CondicionesMar]:
         viento = horas_de_prevision(prevision_viento)
         olas = horas_de_prevision(prevision_olas)
         fuerzas = prevision_por_hora(viento, "wind_speed_10m")
