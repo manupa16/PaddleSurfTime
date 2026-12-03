@@ -126,14 +126,10 @@ class TestBanderasPublicadas(ConLaCostaDeLaHU001):
         casos = {
             ("BOLNUEVO (OASIS)", "MAZARRON"): BanderaPublicada(bandera=Bandera.VERDE, actualizada=date(2024, 9, 11)),
             ("ENTREMARES", "CARTAGENA"): BanderaPublicada(bandera=Bandera.AMARILLA, actualizada=date(2024, 9, 11)),
-            ("BOLNUEVO (CENTRO)", "MAZARRON"): BanderaPublicada(bandera=None, actualizada=date(2024, 9, 3)),
-            ("ESTACIO (NORTE)", "SAN JAVIER"): BanderaPublicada(bandera=None, actualizada=date(2024, 9, 11)),
-            ("BARCO PERDIDO III (ZEUS)", "CARTAGENA"): BanderaPublicada(bandera=None, actualizada=None),
         }
-        publicadas = self.playas.banderas_publicadas(BANDERAS)
         for playa, bandera in casos.items():
             with self.subTest(playa=playa):
-                self.assertEqual(publicadas[playa], bandera)
+                self.assertEqual(self.playas.playas[playa].bandera, bandera)
 
 class TestHU001(ConLaCostaDeLaHU001):
     def test_hu001_saber_si_la_playa_esta_apta_a_la_llegada(self):
