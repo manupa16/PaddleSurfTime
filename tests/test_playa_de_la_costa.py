@@ -10,7 +10,6 @@ from paddlesurf_time.playas_de_la_costa import PlayasDeLaCosta
 from paddlesurf_time.viento import Viento
 
 NUEVE = datetime(2024, 9, 11, 9)
-CALBLANQUE = ("Calblanque", "Cartagena")
 DATOS = Path(__file__).parent / "datos"
 VIENTO = (DATOS / "viento_bolnuevo.json").read_text()
 OLAS = (DATOS / "olas_bolnuevo.json").read_text()
@@ -55,17 +54,11 @@ class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):
         }
         for llegada, condiciones in casos.items():
             with self.subTest(llegada=llegada):
-                self.assertEqual(self.playas.condiciones_a_la_llegada(BOLNUEVO_OASIS, llegada), condiciones)
+                self.assertEqual(self.playas.playas[BOLNUEVO_OASIS].condiciones_a_la_llegada(llegada), condiciones)
 
-    def test_sin_datos_da_error(self):
-        casos = {
-            "playa sin datos": (CALBLANQUE, NUEVE),
-            "hora sin datos": (BOLNUEVO_OASIS, datetime(2024, 9, 11, 23, 50)),
-        }
-        for caso, (playa, llegada) in casos.items():
-            with self.subTest(caso):
-                with self.assertRaises(KeyError):
-                    self.playas.condiciones_a_la_llegada(playa, llegada)
+    def test_sin_datos_de_la_hora_da_error(self):
+        with self.assertRaises(KeyError):
+            self.playas.playas[BOLNUEVO_OASIS].condiciones_a_la_llegada(datetime(2024, 9, 11, 23, 50))
 
 
 class TestBanderaImpideSalir(ConLaCostaDeLaHU001):
@@ -97,7 +90,7 @@ class TestVientoPeligroso(ConLaCostaDeLaHU001):
         }
         for llegada, grados in casos.items():
             with self.subTest(llegada=llegada):
-                self.assertEqual(self.playas.grados_entre_viento_y_orientacion(BOLNUEVO_OASIS, llegada), grados)
+                self.assertEqual(self.playas.playas[BOLNUEVO_OASIS].grados_entre_viento_y_orientacion(llegada), grados)
 
     def test_es_peligroso_a_partir_del_margen(self):
         casos = {datetime(2024, 9, 11, 12): False, NUEVE: True}
