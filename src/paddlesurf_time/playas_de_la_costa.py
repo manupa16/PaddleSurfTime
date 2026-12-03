@@ -20,12 +20,8 @@ class PlayasDeLaCosta:
             raise DatoQueFalta(f"bandera de {sin_bandera}")
         self.playas = {playa: Playa(orientacion_grados=orientacion_grados, condiciones=self._juntar_condiciones(viento, olas), bandera=publicadas[playa]) for playa, (orientacion_grados, viento, olas) in playas.items()}
 
-    def bandera_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> Bandera | None:
-        publicada = self.playas[playa].bandera
-        return publicada.bandera if publicada.actualizada == llegada.date() else None
-
     def bandera_impide_salir(self, playa: tuple[str, str], llegada: datetime) -> bool:
-        return self.bandera_a_la_llegada(playa, llegada) in (Bandera.AMARILLA, Bandera.ROJA)
+        return self.playas[playa].bandera.bandera_a_la_llegada(llegada) in (Bandera.AMARILLA, Bandera.ROJA)
 
     def viento_peligroso(self, playa: tuple[str, str], llegada: datetime) -> bool:
         return self.playas[playa].grados_entre_viento_y_orientacion(llegada) >= self.umbrales.margen_viento_peligroso_grados

@@ -80,7 +80,7 @@ class TestBanderaALaLlegada(ConLaCostaDeLaHU001):
         }
         for caso, (llegada, bandera) in casos.items():
             with self.subTest(caso):
-                self.assertEqual(self.playas.bandera_a_la_llegada(BOLNUEVO_OASIS, llegada), bandera)
+                self.assertEqual(self.playas.playas[BOLNUEVO_OASIS].bandera.bandera_a_la_llegada(llegada), bandera)
 
 class TestVientoPeligroso(ConLaCostaDeLaHU001):
     def test_grados_entre_viento_y_orientacion(self):

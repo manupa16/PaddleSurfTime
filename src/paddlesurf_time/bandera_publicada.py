@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from paddlesurf_time.bandera import Bandera
 
@@ -8,3 +8,6 @@ from paddlesurf_time.bandera import Bandera
 class BanderaPublicada:
     bandera: Bandera | None
     actualizada: date | None
+
+    def bandera_a_la_llegada(self, llegada: datetime) -> Bandera | None:
+        return self.bandera if self.actualizada == llegada.date() else None
