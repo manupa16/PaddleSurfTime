@@ -8,7 +8,7 @@ Esto se debía a que hacía viento, que daba lugar a pequeñas corrientes o incl
 
 ## Estado del Proyecto
 
-El proyecto está en fase de planificación, están definidos los usuarios, historias de usuario y dos milestones.
+El proyecto está en el Milestone 1. Está hecho el modelo (Milestone 0) y la lógica de negocio de HU001 con sus tests que se pueden ejecutar con el contenedor del proyecto.
 
 ## Planificación
 
@@ -40,6 +40,12 @@ uv run task test
 ```
 
 Si todos los tests pasan al final aparece `OK` y en caso contrario se indica qué test ha fallado y por qué.
+Los tests también se pueden ejecutar sin instalar nada, con el contenedor del proyecto. Desde la raíz del repositorio:
+
+```
+docker run -t -v `pwd`:/app/test manupa16/paddlesurftime
+```
+
 
 ## Documentación adicional
 
@@ -48,3 +54,4 @@ Si todos los tests pasan al final aparece `OK` y en caso contrario se indica qu�
 - [Configuración del entorno](docs/entorno.md)
 - [Elección de herramientas](docs/automatizacion.md)
 - [Herramientas para los tests](docs/tests.md)
+- [Elección de la imagen base del contenedor](docs/contenedor.md)
