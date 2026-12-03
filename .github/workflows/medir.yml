@@ -1,0 +1,76 @@
+name: Medir las imágenes candidatas
+
+on:
+  push:
+    paths:
+      - .github/workflows/medir.yml
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - candidata: candidata1
+            base: python:slim
+            commit: 10967984d1a191972091c6cac922b2b55c73313a
+          - candidata: candidata2
+            base: python:alpine
+            commit: a253724a04291fb208bb4345b1f4bb16dadc9cc4
+          - candidata: candidata3
+            base: debian:stable-slim
+            commit: b4f5dd1a8f6c47c553d5997da4ac49082c3a7cbc
+          - candidata: candidata4
+            base: alpine:latest
+            commit: 3d383990fa425528c4e69edd3aaf9b0cd98ede51
+          - candidata: candidata5
+            base: astral/uv:debian-slim
+            commit: 41ce179f11302b5235aef5369f983fcb9f122aa2
+          - candidata: candidata6
+            base: astral/uv:alpine
+            commit: 8ef4d897b736f633e9865410d837b4ee14b62604
+    env:
+      IMAGEN: manupa16/paddlesurftime:${{ matrix.candidata }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.commit }}
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - run: |
+          docker pull -q ${{ matrix.base }} > /dev/null
+          docker build -q -t "$IMAGEN" . > /dev/null
+          {
+            echo "### ${{ matrix.candidata }}: ${{ matrix.base }}"
+            echo '```'
+            docker image inspect ${{ matrix.base }} --format 'base: {{.Size}} bytes'
+            docker image inspect "$IMAGEN" --format 'final: {{.Size}} bytes'
+            docker run --rm --entrypoint /opt/entorno/bin/python "$IMAGEN" --version
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          docker push -q "$IMAGEN"
+
+  descargar:
+    needs: construir
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        candidata: [candidata1, candidata2, candidata3, candidata4, candidata5, candidata6]
+    env:
+      IMAGEN: manupa16/paddlesurftime:${{ matrix.candidata }}
+    steps:
+      - run: |
+          TIMEFORMAT='%R s'
+          {
+            echo "### ${{ matrix.candidata }}: descarga"
+            echo '```'
+            for i in 1 2 3; do
+              docker system prune -af > /dev/null
+              { time docker pull -q "$IMAGEN" > /dev/null; } 2>&1
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
