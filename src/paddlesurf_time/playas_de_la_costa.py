@@ -44,7 +44,7 @@ class PlayasDeLaCosta:
     def _banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
         return {
             (playa, municipio): BanderaPublicada(
-                bandera=Bandera.__members__.get(bandera),
+                bandera=None if bandera in ("NO DISPONIBLE", "SIN BANDERA") else Bandera[bandera],
                 actualizada=fecha_de_actualizacion(actualizada),
             )
             for playa, municipio, bandera, _, actualizada in celdas_de_banderas(estado_playas)
