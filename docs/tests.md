@@ -12,64 +12,70 @@
 
 ## Criterios de búsqueda
 
-Se han buscado bibliotecas de aserciones, marcos de test y test runners para Python en la documentación oficial de Python ([unittest](https://docs.python.org/3/library/unittest.html)), en [pydevtools](https://pydevtools.com/handbook/topics/testing/) y en [PyPI](https://pypi.org/).
+Se han buscado bibliotecas de aserciones, marcos de test y test runners para Python en la documentación oficial de Python ([unittest](https://docs.python.org/3/library/unittest.html)), en [pydevtools](https://pydevtools.com/handbook/topics/testing/), en [PyPI](https://pypi.org/) y en las secciones Assertions, Test Runners y Testing Frameworks de [awesome-python-testing](https://github.com/cleder/awesome-python-testing).
+
+Solo se tienen en cuenta las que sirven para tests unitarios escritos en ficheros de Python y que vienen con Python o se instalan desde PyPI. Por eso no entran las que prueban documentación, notebooks, webs, rendimiento o prompts, ni tox y Nox, que preparan entornos y llaman a un test runner.
 
 ## Biblioteca de aserciones
 
 Criterios de aceptación:
-1. Tiene que poder comprobar que se lanza un error, porque también hay que probar los casos en los que falla.
-2. Que esté mantenida, que haya sacado alguna versión en el último año.
+1. Mantenimiento según [Snyk](https://security.snyk.io/), que lo calcula con las versiones publicadas y la actividad del repositorio. Se descartan las que marca como Inactive. `unittest` viene con Python, así que para él se mira el soporte de Python en [endoflife.date](https://endoflife.date/python).
+2. Lo que tarda en pasar el test de la HU001 escrito con cada una, cuanto menos mejor.
 
-El mantenimiento se ha mirado en la última versión publicada en PyPI de cada paquete. `assert` y `unittest` no están en PyPI porque vienen con Python, con cualquier versión, así que para ellos se ha investigado la última versión de Python, que es la 3.15.2. El proyecto pide Python 3.14 o superior, luego se pueden usar igual con la 3.14 que con la 3.15.
+Para medirlo, se copió `TestHU001` a una carpeta fuera del repositorio y se escribió con cada opción, cambiando solo la línea que comprueba el resultado. Todas crean la misma costa con los datos de `tests/datos`. Por otro lado, las herramientas se instalaron en un entorno aparte con Python 3.14, creado con uv. Primero se comprobó que el test pasa con cada una:
 
-- `assert`: por sí solo no comprueba errores y necesita `pytest.raises` o `try/except`.La última versión de Python es la 3.15.2, lanzada el 25 de octubre de 2026.
-- `unittest.TestCase`: comprueba errores con `assertRaises`. La última versión de Python es la 3.15.2, lanzada el 25 de octubre de 2026.
-- assertpy: comprueba errores. Su última versión es 2.36.0 lanzada el 5 de noviembre de 2026.
-- PyHamcrest: comprueba errores.Y su última versiónes  2.1.0 lanzada en octubre de 2023.
+![El test de la HU001 pasa con cada opción](hu01_pasa.png)
 
-`assert` no cumple el primer criterio y PyHamcrest no cumple el segundo. `unittest.TestCase` y assertpy cumplen los dos, se elige `unittest.TestCase` porque es del mismo módulo que el test runner elegido, `python -m unittest`.
+Después se midió con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada orden muchas veces y da la media. Cabe destacar que para hacer la medición más correcta pytest se ejecutó con `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, para que no cargara los plugins de las otras herramientas instaladas.
+
+![Tiempo con cada biblioteca](hu01_bibliotecas.png)
+
+- [`unittest.TestCase`](https://docs.python.org/3/library/unittest.html#unittest.TestCase): viene con Python, y Python 3.14 tiene soporte hasta octubre de 2027 y parches de seguridad hasta octubre de 2030. Tarda 78,0 ms de media.
+- [assertpy](https://pypi.org/project/assertpy/) 2.36.1: [Healthy](https://security.snyk.io/package/pip/assertpy) en Snyk. Tarda 113,1 ms.
+- [pytest-check](https://pypi.org/project/pytest-check/) 3.2.0: [Healthy](https://security.snyk.io/package/pip/pytest-check) en Snyk. Solo funciona con pytest, así que se ha medido con él. Tarda 215,3 ms.
+
+Además restalar que se ha investigado y a parte hay otras, pero se descartan por estar Inactive en Snyk: [PyHamcrest](https://security.snyk.io/package/pip/pyhamcrest), [expects](https://security.snyk.io/package/pip/expects), [dirty-equals](https://security.snyk.io/package/pip/dirty-equals), [sure](https://security.snyk.io/package/pip/sure), [believe](https://security.snyk.io/package/pip/believe), [easycheck](https://security.snyk.io/package/pip/easycheck), [expycted](https://security.snyk.io/package/pip/expycted), [Precisely](https://security.snyk.io/package/pip/precisely) y [pytest_cache_assert](https://security.snyk.io/package/pip/pytest-cache-assert).
+
+Se elige `unittest.TestCase`, que es la que menos tarda.
 
 ## Marco de test
 
 Criterios de aceptación:
+1. Mantenimiento según Snyk, igual que en la biblioteca de aserciones.
+2. Lo que tarda en pasar el test de la HU001 escrito con cada uno, cuanto menos mejor.
 
-1. Que funcione con la biblioteca de aserciones elegida, porque `assertEqual` y `assertRaises` son métodos de `unittest.TestCase`, así que el marco tiene que funcionar con clases de ese tipo.
-2. Que esté mantenido, que haya sacado alguna versión en el último año.
+Las aserciones de `unittest.TestCase` son métodos de esa clase, así que se usan dentro de su propio marco, y la biblioteca y el marco de `unittest` se eligen juntos. Lo mismo pasa con tryke, que trae sus propias aserciones (`expect`). El test se midió igual que en la biblioteca de aserciones; con pytest es una función con `assert`.
 
-- [`unittest`](https://docs.python.org/3/library/unittest.html#organizing-test-code): repite un test con varios casos con [`subTest`](https://docs.python.org/3/library/unittest.html#distinguishing-test-iterations-using-subtests). Sus aserciones son las de `unittest.TestCase`. La última versión de Python es la 3.15.2, lanzada el 25 de octubre de 2026.
-- pytest: repite un test con varios casos con `@pytest.mark.parametrize`, que no funciona dentro de una clase `unittest.TestCase`. Su última versión es 9.2.0, lanzada el 27 de octubre de 2026.
-- nose2: repite un test con varios casos con `@params` y se basa en `unittest`. `@params` funciona en los métodos de una clase `unittest.TestCase`. Su última versión es 0.16.0, lanzada en marzo de 2026.
+![Tiempo con cada marco](hu01_marcos.png)
 
-El marco de `unittest` ya venía con la biblioteca de aserciones elegida, porque sus aserciones son métodos de `unittest.TestCase`, y con estos criterios se ha comprobado si había otro mejor. pytest no cumple el primero. nose2 cumple los dos, pero se basa en `unittest` y lo que añade, `@params` para repetir un test con varios casos, ya lo da `unittest` con `subTest`. Por eso se elige `unittest`, que es con el que están escritos los tests de `tests/test_playa_de_la_costa.py`: cada clase es un `unittest.TestCase` y usan `setUp` y `subTest`.
+- [`unittest`](https://docs.python.org/3/library/unittest.html): viene con Python. Tarda 92,3 ms de media.
+- [nose2](https://pypi.org/project/nose2/) 0.16.0: [Sustainable](https://security.snyk.io/package/pip/nose2) en Snyk. Usa las clases de `unittest`. Tarda 130,0 ms.
+- [tryke](https://pypi.org/project/tryke/) 0.0.30: [Sustainable](https://security.snyk.io/package/pip/tryke) en Snyk. Tarda 144,4 ms.
+- [pytest](https://pypi.org/project/pytest/) 9.2.0: [Sustainable](https://security.snyk.io/package/pip/pytest) en Snyk. Tarda 238,1 ms.
+
+De igual manera, investigando más a fondo se encuentran más, pero se descartan por estar Inactive en Snyk: [Ward](https://security.snyk.io/package/pip/ward), [sundew](https://security.snyk.io/package/pip/sundew) y [vedro](https://security.snyk.io/package/pip/vedro).
+
+Luego se elige `unittest`, que es el que menos tarda.
 
 ## Test runner
 
 Criterios de aceptación:
-1. Que no escriba ficheros en la carpeta del código, o que se pueda configurar para que no lo haga.
-2. Que esté mantenido, que haya sacado alguna versión en el último año.
-3. Lo que tarda en pasar los tests, cuanto menos mejor, porque se pasan cada vez que se cambia el código.
+1. Mantenimiento según Snyk, igual que en los anteriores.
+2. Lo que tarda en pasar los 11 tests del proyecto, cuanto menos mejor.
 
-Para ver qué ficheros escribe cada runner, se ejecutó un test de ejemplo con cada uno y se hizo `ls -a` después:
+Se instalaron en el mismo entorno aparte. tryke no entra aquí porque solo ejecuta los tests escritos con su propio marco: con los de `unittest` no encuentra ninguno. Primero se comprobó que los otros pasan los tests:
 
-![Ficheros que escribe cada runner](prueba_test.png)
+![Los runners pasan los tests](cli_pasa_tests.png)
 
-Después se repitió con `PYTHONDONTWRITEBYTECODE=1`, que hace que Python no cree `__pycache__`, y con `-p no:cacheprovider` en pytest, para que no cree `.pytest_cache`. Con eso, ninguno de los tres dejó ficheros en la carpeta.
-
-![Runner sin escribir ficheros](runners_sin_ficheros.png)
-
-Para medir lo que tarda cada runner en pasar los tests, se instalaron pytest 9.2.0 y nose2 0.16.0 fuera del repositorio, en un entorno con Python 3.14 creado con uv, para que los tres usen el mismo Python. Primero se comprobó que los tres pasan los 14 tests del proyecto:
-
-![Los tres runners pasan los tests](cli_pasa_tests.png)
-
-Después se midió con `time` lo que tarda cada uno en pasarlos 10 veces seguidas, porque una sola vez dura menos de un segundo y no se aprecia bien la diferencia:
+Después se midió con hyperfine:
 
 ![Tiempo de cada runner](cli_velocidad.png)
 
-- [`python -m unittest`](https://docs.python.org/3/library/unittest.html#command-line-interface): escribe el fichero `__pycache__`, y se evita con `python -B`. La última versión de Python es la 3.15.2, lanzada el 25 de octubre de 2026. Pasa los tests 10 veces en 0,833 s.
-- pytest: escribe `__pycache__` y `.pytest_cache`, y se evita con `python -B` y `-p no:cacheprovider`. Su última versión es  9.2.0  lanzada el 27 octubre de  2026.  Pasa los tests 10 veces en 4,969 s.
-- nose2: escribe `__pycache__`, y se evita con `python -B`.Su última versión es 0.16.0 lanzada en marzo de 2026. Pasa los tests 10 veces en 1,757 s.
+- [`python -m unittest`](https://docs.python.org/3/library/unittest.html#command-line-interface): viene con Python. Tarda 111,8 ms de media.
+- [nose2](https://pypi.org/project/nose2/): Sustainable en Snyk. Tarda 152,5 ms.
+- [pytest](https://pypi.org/project/pytest/): Sustainable en Snyk. Tarda 269,9 ms.
+- [rut](https://pypi.org/project/rut/) 0.4.0: [Sustainable](https://security.snyk.io/package/pip/rut) en Snyk. Tarda 2776,5 ms, porque sin configurarlo toma como código todo el repositorio (`source_dirs=.` en la captura), también la carpeta `.venv`.
 
-Los tres cumplen el primero y el segundo, y `python -m unittest` es el más rápido, así que se elige `python -m unittest`, ejecutado con `python3 -B`, que es como se lanza en la tarea `test`.
+De manera análoga,se descartan por estar Inactive en Snyk: [green](https://security.snyk.io/package/pip/green) y [hammett](https://security.snyk.io/package/pip/hammett).
 
-Para comprobar que no escribían ficheros se usó `PYTHONDONTWRITEBYTECODE=1`, pero se ha investigado y la opción `-B` de Python hace lo mismo, según la [documentación de Python](https://docs.python.org/3/using/cmdline.html#cmdoption-B).
-
+Finalmente se elige `python -m unittest`, que es el que menos tarda.
