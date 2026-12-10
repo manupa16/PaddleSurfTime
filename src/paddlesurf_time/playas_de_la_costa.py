@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from paddlesurf_time.aptitud import Aptitud
 from paddlesurf_time.condiciones_mar import CondicionesMar
 from paddlesurf_time.umbrales import Umbrales
 from paddlesurf_time.bandera import Bandera
@@ -32,18 +33,14 @@ class PlayasDeLaCosta:
     def olas_demasiado_altas(self, playa: tuple[str, str], llegada: datetime) -> bool:
         return self.playas[playa].condiciones_a_la_llegada(llegada).altura_olas_metros >= self.umbrales.altura_olas_metros
 
-    def motivos_no_apta(self, playa: tuple[str, str], llegada: datetime) -> list[str]:
-        comprobaciones = {
+    def aptitud_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> Aptitud:
+        motivos = {
             "bandera": self.bandera_impide_salir(playa, llegada),
             "viento de tierra": self.viento_peligroso(playa, llegada),
             "viento fuerte": self.viento_demasiado_fuerte(playa, llegada),
             "olas": self.olas_demasiado_altas(playa, llegada),
         }
-        return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
-
-    def apta_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> tuple[bool, list[str]]:
-        motivos = self.motivos_no_apta(playa, llegada)
-        return not motivos, motivos
+        return Aptitud(apta=not any(motivos.values()), motivos=motivos)
 
     def _banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
         return {

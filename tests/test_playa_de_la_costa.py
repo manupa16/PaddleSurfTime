@@ -2,6 +2,7 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
+from paddlesurf_time.aptitud import Aptitud
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
 from paddlesurf_time.condiciones_mar import CondicionesMar
@@ -93,12 +94,12 @@ class TestBanderasPublicadas(ConLaCostaDeLaHU001):
 class TestHU001(ConLaCostaDeLaHU001):
     def test_hu001_saber_si_la_playa_esta_apta_a_la_llegada(self):
         casos = {
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 9)): (False, ["viento de tierra"]),
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 12)): (True, []),
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 22)): (False, ["olas"]),
-            (self.entremares, datetime(2024, 9, 11, 9)): (False, ["bandera"]),
-            (self.entremares, datetime(2024, 9, 11, 19)): (False, ["bandera", "viento fuerte"]),
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 9)): Aptitud(apta=False, motivos={"bandera": False, "viento de tierra": True, "viento fuerte": False, "olas": False}),
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 12)): Aptitud(apta=True, motivos={"bandera": False, "viento de tierra": False, "viento fuerte": False, "olas": False}),
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 22)): Aptitud(apta=False, motivos={"bandera": False, "viento de tierra": False, "viento fuerte": False, "olas": True}),
+            (self.entremares, datetime(2024, 9, 11, 9)): Aptitud(apta=False, motivos={"bandera": True, "viento de tierra": False, "viento fuerte": False, "olas": False}),
+            (self.entremares, datetime(2024, 9, 11, 19)): Aptitud(apta=False, motivos={"bandera": True, "viento de tierra": False, "viento fuerte": True, "olas": False}),
         }
-        for (playa, llegada), respuesta in casos.items():
+        for (playa, llegada), aptitud in casos.items():
             with self.subTest(playa=playa, llegada=llegada):
-                self.assertEqual(self.playas.apta_a_la_llegada(playa, llegada), respuesta)
+                self.assertEqual(self.playas.aptitud_a_la_llegada(playa, llegada), aptitud)
