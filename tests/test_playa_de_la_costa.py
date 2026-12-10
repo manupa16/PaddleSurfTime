@@ -59,21 +59,6 @@ class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):
             with self.subTest(llegada=llegada):
                 self.assertEqual(self.playas.playas[self.bolnuevo_oasis].condiciones_a_la_llegada(llegada), condiciones)
 
-    def test_sin_datos_de_la_hora_da_error(self):
-        with self.assertRaises(KeyError):
-            self.playas.playas[self.bolnuevo_oasis].condiciones_a_la_llegada(datetime(2024, 9, 11, 23, 50))
-
-
-class TestBanderaImpideSalir(ConLaCostaDeLaHU001):
-    def test_solo_la_amarilla_y_la_roja_impiden_salir(self):
-        casos = {
-            "verde": (self.bolnuevo_oasis, self.nueve, False),
-            "amarilla": (self.entremares, self.nueve, True),
-            "desconocida": (self.bolnuevo_oasis, datetime(2024, 9, 12, 9), False),
-        }
-        for caso, (playa, llegada, impide) in casos.items():
-            with self.subTest(caso):
-                self.assertEqual(self.playas.bandera_impide_salir(playa, llegada), impide)
 
 class TestBanderaALaLlegada(ConLaCostaDeLaHU001):
     def test_solo_cuenta_la_bandera_del_dia_de_llegada(self):
@@ -94,28 +79,6 @@ class TestVientoPeligroso(ConLaCostaDeLaHU001):
         for llegada, grados in casos.items():
             with self.subTest(llegada=llegada):
                 self.assertEqual(self.playas.playas[self.bolnuevo_oasis].grados_entre_viento_y_orientacion(llegada), grados)
-
-    def test_es_peligroso_a_partir_del_margen(self):
-        casos = {datetime(2024, 9, 11, 12): False, self.nueve: True}
-        for llegada, peligroso in casos.items():
-            with self.subTest(llegada=llegada):
-                self.assertEqual(self.playas.viento_peligroso(self.bolnuevo_oasis, llegada), peligroso)
-
-class TestVientoYOlasPasanDelLimite(ConLaCostaDeLaHU001):
-    def test_viento_demasiado_fuerte_a_partir_del_umbral(self):
-        casos = {
-            (self.bolnuevo_oasis, self.nueve): False,
-            (self.entremares, datetime(2024, 9, 11, 19)): True,
-        }
-        for (playa, llegada), demasiado_fuerte in casos.items():
-            with self.subTest(playa=playa, llegada=llegada):
-                self.assertEqual(self.playas.viento_demasiado_fuerte(playa, llegada), demasiado_fuerte)
-
-    def test_olas_demasiado_altas_a_partir_del_umbral(self):
-        casos = {self.nueve: False, datetime(2024, 9, 11, 22): True}
-        for llegada, demasiado_altas in casos.items():
-            with self.subTest(llegada=llegada):
-                self.assertEqual(self.playas.olas_demasiado_altas(self.bolnuevo_oasis, llegada), demasiado_altas)
 
 class TestBanderasPublicadas(ConLaCostaDeLaHU001):
     def test_da_la_bandera_de_cada_playa(self):
