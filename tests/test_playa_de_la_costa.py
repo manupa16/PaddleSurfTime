@@ -130,12 +130,12 @@ class TestBanderasPublicadas(ConLaCostaDeLaHU001):
 class TestHU001(ConLaCostaDeLaHU001):
     def test_hu001_saber_si_la_playa_esta_apta_a_la_llegada(self):
         casos = {
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 9)): ["viento de tierra"],
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 12)): [],
-            (self.bolnuevo_oasis, datetime(2024, 9, 11, 22)): ["olas"],
-            (self.entremares, datetime(2024, 9, 11, 9)): ["bandera"],
-            (self.entremares, datetime(2024, 9, 11, 19)): ["bandera", "viento fuerte"],
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 9)): (False, ["viento de tierra"]),
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 12)): (True, []),
+            (self.bolnuevo_oasis, datetime(2024, 9, 11, 22)): (False, ["olas"]),
+            (self.entremares, datetime(2024, 9, 11, 9)): (False, ["bandera"]),
+            (self.entremares, datetime(2024, 9, 11, 19)): (False, ["bandera", "viento fuerte"]),
         }
-        for (playa, llegada), motivos in casos.items():
+        for (playa, llegada), respuesta in casos.items():
             with self.subTest(playa=playa, llegada=llegada):
-                self.assertEqual(self.playas.motivos_no_apta(playa, llegada), motivos)
+                self.assertEqual(self.playas.apta_a_la_llegada(playa, llegada), respuesta)

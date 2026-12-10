@@ -41,6 +41,10 @@ class PlayasDeLaCosta:
         }
         return [motivo for motivo, se_cumple in comprobaciones.items() if se_cumple]
 
+    def apta_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> tuple[bool, list[str]]:
+        motivos = self.motivos_no_apta(playa, llegada)
+        return not motivos, motivos
+
     def _banderas_publicadas(self, estado_playas: str) -> dict[tuple[str, str], BanderaPublicada]:
         return {
             (playa, municipio): BanderaPublicada(
