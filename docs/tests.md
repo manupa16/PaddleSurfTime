@@ -26,7 +26,7 @@ Para medirlo, se copió `TestHU001` a una carpeta fuera del repositorio y se esc
 
 ![El test de la HU001 pasa con cada opción](hu01_pasa.png)
 
-Después se midió con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada orden muchas veces y da la media. Cabe destacar que para hacer la medición más correcta pytest se ejecutó con `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, para que no cargara los plugins de las otras herramientas instaladas.
+Después se midió con [hyperfine](https://github.com/sharkdp/hyperfine). Cada ejecución dura alrededor de una décima de segundo y cambia de una vez a otra según lo que esté haciendo el ordenador, así que con una sola no se puede comparar. hyperfine ejecuta cada orden muchas veces  y da la media, la desviación, el mínimo y el máximo. Si la diferencia entre dos medias es menor que la desviación, no se puede decir que una sea más rápida que la otra. Cabe destacar que para hacer la medición más correcta pytest se ejecutó con `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, para que no cargara los plugins de las otras herramientas instaladas.
 
 ![Tiempo con cada biblioteca](hu01_bibliotecas.png)
 
@@ -61,21 +61,28 @@ Luego se elige `unittest`, que es el que menos tarda.
 
 Criterios de aceptación:
 1. Mantenimiento según Snyk, igual que en los anteriores.
-2. Lo que tarda en pasar los 11 tests del proyecto, cuanto menos mejor.
+2. Lo que tarda en pasar los 6 tests del proyecto, cuanto menos mejor.
 
-Se instalaron en el mismo entorno aparte. tryke no entra aquí porque solo ejecuta los tests escritos con su propio marco: con los de `unittest` no encuentra ninguno. Primero se comprobó que los otros pasan los tests:
+Se instalaron en el mismo entorno aparte y se probaron con una copia del proyecto fuera del repositorio. tryke no entra aquí porque solo ejecuta los tests escritos con su propio marco: con los de `unittest` no encuentra ninguno. Tampoco entra maelstrom, que no se instala desde PyPI y solo ejecuta tests de pytest. Primero se comprobó qué runners pasan los tests:
 
-![Los runners pasan los tests](cli_pasa_tests.png)
+![Los runners que pasan los tests](cli_pasa_tests.png)
 
-Después se midió con hyperfine:
+[zope.testrunner](https://pypi.org/project/zope.testrunner/) 8.4 y `trial`, de [Twisted](https://pypi.org/project/Twisted/) 26.10.0, no los pasan: no llaman a `setUpClass`, que es donde se cargan los datos de los tests, y los 6 dan error. [karva](https://pypi.org/project/karva/) 0.0.1a14 y [slash](https://pypi.org/project/slash/) 1.16.0 no encuentran ningún test, porque no reconocen los de `unittest`:
+
+![Los runners que no pasan los tests](cli_no_pasa_tests.png)
+
+Después se midieron con hyperfine los que pasan, 100 veces cada uno y antes 10 sin contar. Son más veces que en la biblioteca y el marco porque las medias de los más rápidos salen muy juntas. pytest se ejecutó con `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, igual que en la biblioteca de aserciones:
 
 ![Tiempo de cada runner](cli_velocidad.png)
 
-- [`python -m unittest`](https://docs.python.org/3/library/unittest.html#command-line-interface): viene con Python. Tarda 111,8 ms de media.
-- [nose2](https://pypi.org/project/nose2/): Sustainable en Snyk. Tarda 152,5 ms.
-- [pytest](https://pypi.org/project/pytest/): Sustainable en Snyk. Tarda 269,9 ms.
-- [rut](https://pypi.org/project/rut/) 0.4.0: [Sustainable](https://security.snyk.io/package/pip/rut) en Snyk. Tarda 2776,5 ms, porque sin configurarlo toma como código todo el repositorio (`source_dirs=.` en la captura), también la carpeta `.venv`.
+- [`python -m unittest`](https://docs.python.org/3/library/unittest.html#command-line-interface): viene con Python. Tarda 106,6 ms de media.
+- [unittest-xml-reporting](https://pypi.org/project/unittest-xml-reporting/) 4.0.0 (`python -m xmlrunner`): [Sustainable](https://security.snyk.io/package/pip/unittest-xml-reporting) en Snyk. Tarda 89,6 ms.
+- [nose2](https://pypi.org/project/nose2/) 0.16.0: [Sustainable](https://security.snyk.io/package/pip/nose2) en Snyk. Tarda 131,6 ms.
+- [testtools](https://pypi.org/project/testtools/) 2.9.2 (`python -m testtools.run`): [Healthy](https://security.snyk.io/package/pip/testtools) en Snyk. Tarda 147,7 ms.
+- [rut](https://pypi.org/project/rut/) 0.4.0: [Sustainable](https://security.snyk.io/package/pip/rut) en Snyk. Tarda 212,1 ms.
+- [pytest](https://pypi.org/project/pytest/) 9.2.0: [Sustainable](https://security.snyk.io/package/pip/pytest) en Snyk. Tarda 265,3 ms.
+- [unittest-parallel](https://pypi.org/project/unittest-parallel/) 1.8.6: [Sustainable](https://security.snyk.io/package/pip/unittest-parallel) en Snyk. Tarda 300,0 ms.
 
-De manera análoga,se descartan por estar Inactive en Snyk: [green](https://security.snyk.io/package/pip/green) y [hammett](https://security.snyk.io/package/pip/hammett).
+De manera análoga, se descartan por estar Inactive en Snyk: [green](https://security.snyk.io/package/pip/green), [hammett](https://security.snyk.io/package/pip/hammett), [stestr](https://security.snyk.io/package/pip/stestr), [python-subunit](https://security.snyk.io/package/pip/python-subunit), [testrepository](https://security.snyk.io/package/pip/testrepository), [testslide](https://security.snyk.io/package/pip/testslide) y [nose](https://security.snyk.io/package/pip/nose).
 
-Finalmente se elige `python -m unittest`, que es el que menos tarda.
+Finalmente se elige `python -m unittest`. Queda prácticamente igual que xmlrunner, la diferencia entre sus medias, 17 ms, es menor que la desviación de cada una (24,9 y 26,0 ms), y el mínimo es menor en `python -m unittest` (64,0 ms frente a 69,9 ms). Tiene sentido, porque xmlrunner usa el runner de `unittest` y además escribe un XML con los resultados.
