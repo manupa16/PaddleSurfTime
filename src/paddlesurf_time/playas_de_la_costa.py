@@ -33,7 +33,8 @@ class PlayasDeLaCosta:
     def olas_demasiado_altas(self, playa: tuple[str, str], llegada: datetime) -> bool:
         return self.playas[playa].condiciones_a_la_llegada(llegada).altura_olas_metros >= self.umbrales.altura_olas_metros
 
-    def aptitud_a_la_llegada(self, playa: tuple[str, str], llegada: datetime) -> Aptitud:
+    def aptitud_a_la_llegada(self, nombre: str, municipio: str, llegada: datetime) -> Aptitud:
+        playa = (nombre, municipio)
         motivos = {
             "bandera": self.bandera_impide_salir(playa, llegada),
             "viento de tierra": self.viento_peligroso(playa, llegada),

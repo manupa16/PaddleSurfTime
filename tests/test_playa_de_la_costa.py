@@ -100,6 +100,6 @@ class TestHU001(ConLaCostaDeLaHU001):
             (self.entremares, datetime(2024, 9, 11, 9)): Aptitud(apta=False, motivos={"bandera": True, "viento de tierra": False, "viento fuerte": False, "olas": False}),
             (self.entremares, datetime(2024, 9, 11, 19)): Aptitud(apta=False, motivos={"bandera": True, "viento de tierra": False, "viento fuerte": True, "olas": False}),
         }
-        for (playa, llegada), aptitud in casos.items():
-            with self.subTest(playa=playa, llegada=llegada):
-                self.assertEqual(self.playas.aptitud_a_la_llegada(playa, llegada), aptitud)
+        for ((nombre, municipio), llegada), aptitud in casos.items():
+            with self.subTest(nombre=nombre, llegada=llegada):
+                self.assertEqual(self.playas.aptitud_a_la_llegada(nombre, municipio, llegada), aptitud)
