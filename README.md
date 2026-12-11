@@ -6,16 +6,10 @@ Soy un apasionado del deporte y este verano he empezado a practicar paddle surf.
 
 Esto se debía a que hacía viento, que daba lugar a pequeñas corrientes o incluso, muchas veces, a olas que, por muy pequeñas que fueran, imposibilitaban la práctica. Y todo esto no era previsible, ya que, pese a que podía consultar las banderas o el viento, eso no me confirmaba si era posible practicar paddle surf. Por eso, unas 10-15 veces no pude sacar la tabla y tuve que coger el coche hacia otro lugar a ver si encontraba una playa donde sí se pudiera, lo que me supuso una gran pérdida de tiempo y gasolina, además de un hartazgo increíble.
 
-## Estado del Proyecto
-
-El proyecto está en el Milestone 1. Está hecho el modelo (Milestone 0) y la lógica de negocio de HU001 con sus tests que se pueden ejecutar con el contenedor del proyecto.
-
 ## Planificación
 
-- [User Journeys](docs/user_journeys.md): se incluyen los user journeys y su relación con las historias de usuario.
-- [Personas](docs/personas.md): se incluyen los perfiles de usuario de los que salen las historias de usuario.
-- [Historias de Usuario](docs/historias_de_usuario.md): se incluyen las historias de usuario del proyecto.
-- [Milestones](docs/milestones.md): se incluyen los milestones.
+- [Historias de usuario](https://github.com/manupa16/PaddleSurfTime/issues?q=label%3Auser-stories)
+- [Milestones](https://github.com/manupa16/PaddleSurfTime/milestones)
 
 ## Comprobación del código
 
@@ -45,13 +39,3 @@ Los tests también se pueden ejecutar sin instalar nada, con el contenedor del p
 ```
 docker run -t -v `pwd`:/app/test manupa16/paddlesurftime
 ```
-
-
-## Documentación adicional
-
-- [Fuentes de datos y heurística](docs/datos.md)
-- [Juego de rol](docs/juego_de_rol.md)
-- [Configuración del entorno](docs/entorno.md)
-- [Elección de herramientas](docs/automatizacion.md)
-- [Herramientas para los tests](docs/tests.md)
-- [Elección de la imagen base del contenedor](docs/contenedor.md)
