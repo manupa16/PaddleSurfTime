@@ -1,0 +1,2 @@
+class DatoQueFalta(Exception):
+    pass
