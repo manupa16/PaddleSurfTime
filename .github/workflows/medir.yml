@@ -1,0 +1,28 @@
+name: Medir GitHub Actions
+
+on:
+  push:
+    branches:
+      - medir-ci
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    container:
+      image: manupa16/paddlesurftime
+      options: --user root
+    steps:
+      - uses: actions/checkout@v7
+      - run: uv run task test
+
+  versiones:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.16"]
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          ~/.local/bin/uv run --python ${{ matrix.python }} task test
