@@ -7,6 +7,8 @@ on:
       - pyproject.toml
       - uv.lock
       - .github/workflows/contenedor.yml
+  schedule:
+    - cron: "30 5 * * 1"
 
 jobs:
   docker:
