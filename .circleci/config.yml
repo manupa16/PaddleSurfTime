@@ -1,0 +1,32 @@
+version: 2.1
+
+jobs:
+  imagen:
+    docker:
+      - image: manupa16/paddlesurftime
+    steps:
+      - checkout
+      - run: uv run task test
+
+  versiones:
+    parameters:
+      python:
+        type: string
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          ~/.local/bin/uv run --python << parameters.python >> task test
+
+workflows:
+  imagen:
+    jobs:
+      - imagen
+  versiones:
+    jobs:
+      - versiones:
+          matrix:
+            parameters:
+              python: ["3.14", "3.16"]

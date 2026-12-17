@@ -1,0 +1,12 @@
+steps:
+  - label: "versiones {{matrix}}"
+    command: |
+      curl -LsSf https://astral.sh/uv/install.sh | sh
+      ~/.local/bin/uv run --python {{matrix}} task test
+    matrix:
+      - "3.14"
+      - "3.16"
+
+notify:
+  - github_check:
+      name: "versiones"
