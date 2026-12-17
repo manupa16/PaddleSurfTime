@@ -10,7 +10,7 @@ Los tests se lanzan siempre con `uv run task test`, en dos trabajos, y cada trab
 
 Según el [estado de las versiones de Python](https://devguide.python.org/versions/), se prueban tres:
 
-- **La estable**, que ahora es la 3.15, con la imagen del proyecto. La imagen parte de `python:alpine` y se vuelve a publicar cada semana, así que cambia sola cuando sale otra estable.
+- **La estable**, que ahora es la 3.15, con la imagen del proyecto. La imagen parte de `python:alpine`, sin fijar la versión, así que cada vez que se construye lleva la última estable.
 - **La 3.14**. Python no tiene versiones LTS, así que se prueba la mínima que pide `pyproject.toml`, que todavía recibe correcciones de errores.
 - **La 3.16**, que es la de desarrollo, para saber con tiempo si cambia algo que use el proyecto.
 
@@ -73,4 +73,4 @@ Las páginas de estado dan la disponibilidad por meses, así que la de los últi
 ## Elección
 
 - **CircleCI para la imagen del proyecto**. La diferencia con GitHub Actions es de 3,3 s y la mayor desviación es de 3,9 s, así que hay empate y se elige por disponibilidad.
-- **Buildkite para las otras versiones**, la 3.14 y la 3.16. CircleCI ya se usa para la imagen. La diferencia entre GitHub Actions y Buildkite es de 5,60 s y la mayor desviación es de 5,67 s, así que también hay empate, aunque por muy poco, y Buildkite ha estado más disponible.
+- **GitHub Actions para las otras versiones**, la 3.14 y la 3.16. CircleCI ya se usa para la imagen. La diferencia con Buildkite es de 5,60 s y la mayor desviación es de 5,67 s, así que hay empate por muy poco, y Buildkite ha estado más disponible. Pero esa ventaja es solo de 0,32 puntos y GitHub Actions tarda de media 5,6 s menos en cada push, así que se elige GitHub Actions.
