@@ -40,4 +40,4 @@ Los tests también se pueden ejecutar sin instalar nada, con el contenedor del p
 docker run -t -v `pwd`:/app/test manupa16/paddlesurftime
 ```
 
-Los tests se ejecutan también con cada push. La configuración está en [`.circleci/config.yml`](.circleci/config.yml), que usa el contenedor del proyecto, y en [`.buildkite/pipeline.yml`](.buildkite/pipeline.yml), que prueba otras versiones de Python.
+Los tests se ejecutan también con cada push. La configuración está en [`.circleci/config.yml`](.circleci/config.yml), que usa el contenedor del proyecto, y en [`.github/workflows/tests.yml`](.github/workflows/tests.yml), que prueba otras versiones de Python.
