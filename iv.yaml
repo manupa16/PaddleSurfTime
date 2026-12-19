@@ -4,3 +4,4 @@ automatizar:
   fichero: pyproject.toml
   orden: uv run task
 test: tests/test_playa_de_la_costa.py
+CI: .circleci/config.yml

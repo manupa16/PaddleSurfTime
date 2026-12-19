@@ -1,0 +1,17 @@
+name: Probar otras versiones de Python
+
+on: push
+
+jobs:
+  versiones:
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.python == '3.16' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.16"]
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          ~/.local/bin/uv run --python ${{ matrix.python }} task test
