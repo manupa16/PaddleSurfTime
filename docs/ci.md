@@ -30,7 +30,7 @@ Se han investigado y buscado en la categoría [Continuous integration](https://g
 
 Cada trabajo se ejecuta 10 veces en cada sistema y se calculan la media y la desviación típica. La media sola no basta, porque un sistema no tarda siempre lo mismo. Por eso se tiene en cuenta la desviación, esta indica , en segundos, cuánto se suelen alejar las mediciones de la media, si es pequeña, el sistema tarda casi siempre lo mismo, y si es grande, cambia mucho de una vez a otra.
 
-Primero se elige el sistema para la imagen del proyecto, porque la versión estable es la que hay que probar siempre, y después, entre los demás, el de las otras versiones. En los dos casos se elige el que menos tarda. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, puede deberse a esos cambios y no a que un sistema sea más rápido, así que se considera empate y se elige el que más tiempo ha estado disponible.
+Primero se elige el sistema para la imagen del proyecto, porque la versión estable es la que hay que probar siempre, y después, entre los demás, el de las otras versiones. En los dos casos se elige el que menos tarda. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, puede deberse a esos cambios y no a que un sistema sea más rápido, así que se considera empate y se elige el que más tiempo ha estado disponible. Si la disponibilidad se diferencia en menos de un punto, que en 90 días es menos de un día, tampoco sirve para decidir y se elige el de menor media.
 
 ## Sistemas descartados
 
@@ -72,5 +72,5 @@ Las páginas de estado dan la disponibilidad por meses, así que la de los últi
 
 ## Elección
 
-- **CircleCI para la imagen del proyecto**. La diferencia con GitHub Actions es de 3,3 s y la mayor desviación es de 3,9 s, así que hay empate y se elige por disponibilidad.
-- **GitHub Actions para las otras versiones**, la 3.14 y la 3.16. CircleCI ya se usa para la imagen. La diferencia con Buildkite es de 5,60 s y la mayor desviación es de 5,67 s, así que hay empate por muy poco, y Buildkite ha estado más disponible. Pero esa ventaja es solo de 0,32 puntos y GitHub Actions tarda de media 5,6 s menos en cada push, así que se elige GitHub Actions.
+- **CircleCI para la imagen del proyecto**. La diferencia con GitHub Actions es de 3,3 s y la mayor desviación es de 3,9 s, así que hay empate. La disponibilidad solo se diferencia en 0,31 puntos, así que se elige CircleCI, que tiene menor media.
+- **GitHub Actions para las otras versiones**, la 3.14 y la 3.16. CircleCI ya se usa para la imagen. La diferencia con Buildkite es de 5,60 s y la mayor desviación es de 5,67 s, así que hay empate por muy poco. La disponibilidad solo se diferencia en 0,32 puntos, así que se elige GitHub Actions, que tiene menor media.
