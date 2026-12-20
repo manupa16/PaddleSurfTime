@@ -33,6 +33,27 @@ Se han buscado en la sección Configuration Files de [awesome-python](https://gi
 1. Mantenimiento según Snyk, igual que en los logs.
 2. Lo que tarda un programa en arrancar y leer el nivel de los logs, cuanto menos mejor, porque la configuración se lee cada vez que se arranca la aplicación y hasta entonces no puede contestar.
 
+## Servidor de configuración
+
+El entorno y el `.env` están en la máquina en la que se arranca la aplicación. Para cambiar el nivel de los logs de todas las copias que estén funcionando sin entrar en cada máquina, hace falta un servidor de configuración al que se pregunte por red. Su dirección se lee del entorno, y si no contesta o no tiene el valor, se usa lo que lea python-decouple.
+
+### Criterios de búsqueda
+
+Servidores: los tres que nombra el [tema de microservicios](https://github.com/JJ/IV/blob/master/documentos/temas/Microservicios.md) de la asignatura, etcd, ZooKeeper y Consul. Solo se consideran los que tienen una licencia aprobada por la [OSI](https://opensource.org/licenses), porque el servidor lo monta quien despliega el proyecto y con otra licencia puede que no se le permita.
+
+- [etcd](https://github.com/etcd-io/etcd): Apache 2.0.
+- [ZooKeeper](https://github.com/apache/zookeeper): Apache 2.0.
+- [Consul](https://github.com/hashicorp/consul) se descarta: desde la versión 1.17 su [licencia](https://github.com/hashicorp/consul/blob/main/LICENSE) es la Business Source License, que no está aprobada por la OSI.
+
+Clientes: se han buscado en [PyPI](https://pypi.org/) los de etcd y ZooKeeper. Solo se consideran los que se instalan en las versiones de Python en las que se prueba el proyecto.
+
+### Criterios de aceptación
+
+1. Mantenimiento del cliente según Snyk, igual que en los logs.
+2. Lo que tarda un programa en arrancar y leer el nivel de los logs del servidor, cuanto menos mejor, por lo mismo que en la configuración: hasta que no lo lee, la aplicación no puede contestar.
+
+Se elige el servidor del cliente que gane.
+
 ## Cómo se mide
 
 Los tiempos se miden con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada programa muchas veces y da la media y la desviación. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, se considera empate. En los logs se desempata con el tercer criterio, y si vuelve a haber empate, o si lo hay en la configuración, se elige la de menor media.
