@@ -36,3 +36,60 @@ Se han buscado en la sección Configuration Files de [awesome-python](https://gi
 ## Cómo se mide
 
 Los tiempos se miden con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada programa muchas veces y da la media y la desviación. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, se considera empate. En los logs se desempata con el tercer criterio, y si vuelve a haber empate, o si lo hay en la configuración, se elige la de menor media.
+
+Antes de medir se comprobó que todas se instalan en la imagen del proyecto, que se escriben los mensajes con el nivel `INFO` y no con `ERROR`, y que la configuración da el valor del entorno cuando también está en el `.env`. Se midió en Linux con Python 3.15.0, cada grupo de bibliotecas en un entorno aparte creado con uv, con las bibliotecas ya compiladas y con los programas que están fuera del repositorio.
+
+## Logs: mediciones
+
+Cumplen los criterios de búsqueda:
+
+- [`logging`](https://docs.python.org/3/library/logging.html): viene con Python, y Python 3.15 tiene soporte hasta octubre de 2028.
+- [structlog](https://pypi.org/project/structlog/) 26.1.0: [Healthy](https://security.snyk.io/package/pip/structlog) en Snyk.
+- [logfire](https://pypi.org/project/logfire/) 6.3.0: [Healthy](https://security.snyk.io/package/pip/logfire) en Snyk. Se configura para que no envíe nada a su servicio y escriba solo en la salida estándar.
+- [LogXide](https://pypi.org/project/logxide/) 0.4.0: [Sustainable](https://security.snyk.io/package/pip/logxide) en Snyk.
+- [Logly](https://pypi.org/project/logly/) 0.2.6: [Sustainable](https://security.snyk.io/package/pip/logly) en Snyk.
+
+Se descartan [loguru](https://loguru.readthedocs.io/en/stable/overview.html) y [Eliot](https://eliot.readthedocs.io/en/stable/outputting/output.html), porque sus mensajes van a un único sitio común a todo el programa, y Logbook, que no se instala en la 3.16. picologging, tinystructlog y rapidlog están Inactive en Snyk.
+
+Cada una se ejecutó 10 veces, y antes una sin contar:
+
+![Tiempo de cada biblioteca de logs](mediciones_logs.png)
+
+- Sin log: 548,8 ms de media y 12,9 ms de desviación.
+- structlog: 1725,2 ms y 14,9 ms.
+- `logging`: 2020,2 ms y 48,7 ms.
+- LogXide: 2045,2 ms y 33,6 ms.
+- Logly: 2102,3 ms y 20,7 ms.
+- logfire: 30462,8 ms y 369,9 ms.
+
+Se elige **structlog**. La diferencia con `logging`, la siguiente, es de 295 ms, y la mayor de sus desviaciones es de 48,7 ms, así que no hay empate y no hace falta el tercer criterio.
+
+## Configuración: mediciones
+
+Cumplen los criterios de búsqueda:
+
+- [python-dotenv](https://pypi.org/project/python-dotenv/) 1.2.4: [Sustainable](https://security.snyk.io/package/pip/python-dotenv) en Snyk.
+- [environs](https://pypi.org/project/environs/) 15.3.0: [Healthy](https://security.snyk.io/package/pip/environs) en Snyk.
+- [python-decouple](https://pypi.org/project/python-decouple/) 3.8: [Sustainable](https://security.snyk.io/package/pip/python-decouple) en Snyk.
+- [prettyconf](https://pypi.org/project/prettyconf/) 4.2.0: [Healthy](https://security.snyk.io/package/pip/prettyconf) en Snyk.
+- [django-environ](https://pypi.org/project/django-environ/) 0.14.0: [Sustainable](https://security.snyk.io/package/pip/django-environ) en Snyk.
+- [Dynaconf](https://pypi.org/project/dynaconf/) 3.3.5: [Healthy](https://security.snyk.io/package/pip/dynaconf) en Snyk.
+- [pydantic-settings](https://pypi.org/project/pydantic-settings/) 2.16.4: [Sustainable](https://security.snyk.io/package/pip/pydantic-settings) en Snyk.
+- [goodconf](https://pypi.org/project/goodconf/) 8.1.1: [Healthy](https://security.snyk.io/package/pip/goodconf) en Snyk.
+
+Everett, ConfZ, envparse, python-configuration, stela, sane-settings y toml-decouple están Inactive en Snyk.
+
+Cada una se ejecutó 100 veces, y antes 10 sin contar:
+
+![Tiempo de cada biblioteca de configuración](medidas_configuracion.png)
+
+- python-decouple: 37,2 ms de media y 2,4 ms de desviación.
+- django-environ: 69,1 ms y 2,9 ms.
+- python-dotenv: 69,3 ms y 2,3 ms.
+- prettyconf: 69,8 ms y 2,8 ms.
+- environs: 135,8 ms y 3,2 ms.
+- Dynaconf: 163,0 ms y 5,9 ms.
+- pydantic-settings: 278,1 ms y 3,3 ms.
+- goodconf: 280,8 ms y 6,2 ms.
+
+Se elige **python-decouple**. La diferencia con django-environ, la siguiente, es de 31,9 ms, y la mayor de sus desviaciones es de 2,9 ms, así que no hay empate.
