@@ -10,7 +10,7 @@ Los tests se lanzan siempre con `uv run task test`, en dos trabajos, y cada trab
 
 Según el [estado de las versiones de Python](https://devguide.python.org/versions/), se prueban tres:
 
-- **La estable**, que ahora es la 3.15, con la imagen del proyecto. La imagen parte de `python:alpine`, sin fijar la versión, así que cada vez que se construye lleva la última estable.
+- **La estable**, que ahora es la 3.15, con la imagen del proyecto. La imagen parte de `python:alpine`, sin fijar la versión, así que cada vez que se construye lleva la última estable. Cuando la 3.16 sea la estable, GitHub Actions ya la estará probando. Al cambiarla en `tests.yml` por la siguiente de desarrollo, se vuelve a publicar la imagen, que pasa a llevar la 3.16.
 - **La 3.14**. Python no tiene versiones LTS, así que se prueba la mínima que pide `pyproject.toml`, que todavía recibe correcciones de errores.
 - **La 3.16**, que es la de desarrollo, para saber con tiempo si cambia algo que use el proyecto.
 
