@@ -56,9 +56,11 @@ Se elige el servidor del cliente que gane.
 
 ## Cómo se mide
 
-Los tiempos se miden con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada programa muchas veces y da la media y la desviación. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, se considera empate. En los logs se desempata con el tercer criterio, y si vuelve a haber empate, o si lo hay en la configuración, se elige la de menor media.
+Los tiempos se miden con [hyperfine](https://github.com/sharkdp/hyperfine), que ejecuta cada programa muchas veces y da la media y la desviación. Si la diferencia entre dos medias es menor que la mayor de sus desviaciones, se considera empate. En los logs se desempata con el tercer criterio, y si vuelve a haber empate, o si lo hay en la configuración o en el servidor, se elige la de menor media.
 
 Antes de medir se comprobó que todas se instalan en la imagen del proyecto, que se escriben los mensajes con el nivel `INFO` y no con `ERROR`, y que la configuración da el valor del entorno cuando también está en el `.env`. Se midió en Linux con Python 3.15.0, cada grupo de bibliotecas en un entorno aparte creado con uv, con las bibliotecas ya compiladas y con los programas que están fuera del repositorio.
+
+Los clientes de los servidores se instalaron con uv en Python 3.14, 3.15 y 3.16, y antes de medir se comprobó que los tres leen el nivel guardado en su servidor. Los servidores, etcd 3.7.5 y ZooKeeper 3.9.7, se arrancaron con Podman en la misma máquina, con sus imágenes oficiales.
 
 ## Logs: mediciones
 
@@ -114,3 +116,23 @@ Cada una se ejecutó 100 veces, y antes 10 sin contar:
 - goodconf: 280,8 ms y 6,2 ms.
 
 Se elige **python-decouple**. La diferencia con django-environ, la siguiente, es de 31,9 ms, y la mayor de sus desviaciones es de 2,9 ms, así que no hay empate.
+
+## Servidor de configuración: mediciones
+
+Cumplen los criterios de búsqueda:
+
+- [etcd3gw](https://pypi.org/project/etcd3gw/) 2.8.0, para etcd: [Sustainable](https://security.snyk.io/package/pip/etcd3gw) en Snyk.
+- [aetcd](https://pypi.org/project/aetcd/) 1.0.0, para etcd: [Sustainable](https://security.snyk.io/package/pip/aetcd) en Snyk.
+- [kazoo](https://pypi.org/project/kazoo/) 2.11.0, para ZooKeeper: [Sustainable](https://security.snyk.io/package/pip/kazoo) en Snyk.
+
+etcd3, el cliente que usa el ejemplo del tema, python-etcd, etcd3-py, pyetcd3 y aetcd3 están Inactive en Snyk.
+
+Cada uno se ejecutó 100 veces, y antes 10 sin contar:
+
+![Tiempo de cada cliente del servidor de configuración](mediciones_servidor.png)
+
+- kazoo: 121,9 ms de media y 11,3 ms de desviación.
+- aetcd: 144,9 ms y 21,8 ms.
+- etcd3gw: 176,5 ms y 22,8 ms.
+
+Se elige **ZooKeeper** con **kazoo**. La diferencia con aetcd,es de 23,0 ms, y la mayor de sus desviaciones es de 21,8 ms, así que no hay empate.
