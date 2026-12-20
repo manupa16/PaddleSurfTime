@@ -5,6 +5,7 @@ requires-python = ">=3.14"
 dependencies = [
     "kazoo>=2.11.0",
     "python-decouple>=3.8",
+    "structlog>=26.1.0",
 ]
 
 [dependency-groups]
