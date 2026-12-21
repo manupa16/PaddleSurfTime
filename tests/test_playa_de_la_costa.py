@@ -2,6 +2,9 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
+import structlog
+from structlog.testing import LogCapture
+
 from paddlesurf_time.aptitud import Aptitud
 from paddlesurf_time.bandera import Bandera
 from paddlesurf_time.bandera_publicada import BanderaPublicada
@@ -23,15 +26,21 @@ class ConLosDatosDeLaHU001(unittest.TestCase):
         cls.entremares = ("ENTREMARES", "CARTAGENA")
         cls.nueve = datetime(2024, 9, 11, 9)
 
+    def setUp(self):
+        self.captura = LogCapture()
+        self.registro = structlog.wrap_logger(None, wrapper_class=structlog.make_filtering_bound_logger("DEBUG"), processors=[self.captura])
+
 
 class ConLaCostaDeLaHU001(ConLosDatosDeLaHU001):
     def setUp(self):
+        super().setUp()
         self.playas = PlayasDeLaCosta(
             playas={
                 self.bolnuevo_oasis: (165, self.viento, self.olas),
                 self.entremares: (110, self.viento_entremares, self.olas_entremares),
             },
             estado_playas=self.banderas,
+            registro=self.registro,
         )
 
 
@@ -44,7 +53,17 @@ class TestCrearLaCosta(ConLosDatosDeLaHU001):
         for caso, (playas, dato) in casos.items():
             with self.subTest(caso):
                 with self.assertRaisesRegex(DatoQueFalta, dato):
-                    PlayasDeLaCosta(playas, self.banderas)
+                    PlayasDeLaCosta(playas, self.banderas, self.registro)
+
+    def test_sin_algun_dato_registra_cual_falta(self):
+        with self.assertRaises(DatoQueFalta):
+            PlayasDeLaCosta({self.bolnuevo_oasis: (165, self.olas, self.olas)}, self.banderas, self.registro)
+        self.assertEqual(self.captura.entries, [{"event": "falta un dato", "dato": "wind_speed_10m", "log_level": "error"}])
+
+
+class TestCostaCreada(ConLaCostaDeLaHU001):
+    def test_registra_cuantas_playas_tiene(self):
+        self.assertEqual(self.captura.entries, [{"event": "costa creada", "playas": 2, "log_level": "info"}])
 
 
 class TestCondicionesALaLlegada(ConLaCostaDeLaHU001):
@@ -103,3 +122,32 @@ class TestHU001(ConLaCostaDeLaHU001):
         for ((nombre, municipio), llegada), aptitud in casos.items():
             with self.subTest(nombre=nombre, llegada=llegada):
                 self.assertEqual(self.playas.aptitud_a_la_llegada(nombre, municipio, llegada), aptitud)
+
+    def test_registra_la_consulta_y_lo_que_ha_salido(self):
+        self.playas.aptitud_a_la_llegada(*self.bolnuevo_oasis, self.nueve)
+        self.assertEqual(self.captura.entries[-1], {
+            "event": "aptitud a la llegada",
+            "playa": "BOLNUEVO (OASIS)",
+            "municipio": "MAZARRON",
+            "llegada": "2024-09-11T09:00:00",
+            "apta": False,
+            "motivos": {"bandera": False, "viento de tierra": True, "viento fuerte": False, "olas": False},
+            "log_level": "info",
+        })
+
+    def test_registra_la_consulta_que_no_se_puede_contestar(self):
+        casos = {
+            "playa que no está en la costa": (("LA MALAGUETA", "MALAGA"), self.nueve, "2024-09-11T09:00:00"),
+            "hora sin previsión": (self.bolnuevo_oasis, datetime(2024, 12, 25, 9), "2024-12-25T09:00:00"),
+        }
+        for caso, ((nombre, municipio), llegada, hora) in casos.items():
+            with self.subTest(caso):
+                with self.assertRaises(KeyError):
+                    self.playas.aptitud_a_la_llegada(nombre, municipio, llegada)
+                self.assertEqual(self.captura.entries[-1], {
+                    "event": "consulta sin datos",
+                    "playa": nombre,
+                    "municipio": municipio,
+                    "llegada": hora,
+                    "log_level": "error",
+                })
