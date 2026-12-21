@@ -43,12 +43,16 @@ class PlayasDeLaCosta:
 
     def aptitud_a_la_llegada(self, nombre: str, municipio: str, llegada: datetime) -> Aptitud:
         playa = (nombre, municipio)
-        motivos = {
-            "bandera": self.bandera_impide_salir(playa, llegada),
-            "viento de tierra": self.viento_peligroso(playa, llegada),
-            "viento fuerte": self.viento_demasiado_fuerte(playa, llegada),
-            "olas": self.olas_demasiado_altas(playa, llegada),
-        }
+        try:
+            motivos = {
+                "bandera": self.bandera_impide_salir(playa, llegada),
+                "viento de tierra": self.viento_peligroso(playa, llegada),
+                "viento fuerte": self.viento_demasiado_fuerte(playa, llegada),
+                "olas": self.olas_demasiado_altas(playa, llegada),
+            }
+        except KeyError:
+            self.registro.error("consulta sin datos", playa=nombre, municipio=municipio, llegada=llegada.isoformat())
+            raise
         aptitud = Aptitud(apta=not any(motivos.values()), motivos=motivos)
         self.registro.info("aptitud a la llegada", playa=nombre, municipio=municipio, llegada=llegada.isoformat(), apta=aptitud.apta, motivos=motivos)
         return aptitud

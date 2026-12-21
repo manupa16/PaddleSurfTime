@@ -134,3 +134,20 @@ class TestHU001(ConLaCostaDeLaHU001):
             "motivos": {"bandera": False, "viento de tierra": True, "viento fuerte": False, "olas": False},
             "log_level": "info",
         })
+
+    def test_registra_la_consulta_que_no_se_puede_contestar(self):
+        casos = {
+            "playa que no está en la costa": (("LA MALAGUETA", "MALAGA"), self.nueve, "2024-09-11T09:00:00"),
+            "hora sin previsión": (self.bolnuevo_oasis, datetime(2024, 12, 25, 9), "2024-12-25T09:00:00"),
+        }
+        for caso, ((nombre, municipio), llegada, hora) in casos.items():
+            with self.subTest(caso):
+                with self.assertRaises(KeyError):
+                    self.playas.aptitud_a_la_llegada(nombre, municipio, llegada)
+                self.assertEqual(self.captura.entries[-1], {
+                    "event": "consulta sin datos",
+                    "playa": nombre,
+                    "municipio": municipio,
+                    "llegada": hora,
+                    "log_level": "error",
+                })
