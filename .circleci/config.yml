@@ -1,0 +1,14 @@
+version: 2.1
+
+jobs:
+  tests:
+    docker:
+      - image: manupa16/paddlesurftime
+    steps:
+      - checkout
+      - run: uv run task test
+
+workflows:
+  tests:
+    jobs:
+      - tests
